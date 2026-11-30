@@ -11,14 +11,15 @@ before giving up, so one rate-limited (429) model does not kill the run.
 """
 import os, sys, json, time, urllib.request
 
+from llm_fallback import call_gemini, call_pollinations, gemini_available
+
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 DEFAULT_MODELS = (
     "nvidia/nemotron-3-ultra-550b-a55b:free,"
     "google/gemma-4-31b-it:free,"
     "google/gemma-4-26b-a4b-it:free,"
     "nvidia/nemotron-3.5-lightning:free,"
-    "baidu/ernie-5.5-flash-preview:free,"
-    "openrouter/free"
+    "baidu/ernie-5.5-flash-preview:free"
 )
 MODELS = [m.strip() for m in os.environ.get("OPENROUTER_MODEL", DEFAULT_MODELS).split(",") if m.strip()]
 NICHET = os.environ.get("NICHET", "Cosmic universe / mind / brain exploration").strip()
@@ -73,11 +74,36 @@ def pick():
         except Exception as e:
             errors.append(f"{model}: {str(e)[:120]}")
             print(f"  model {model} failed: {str(e)[:120]}", file=sys.stderr, flush=True)
-    raise RuntimeError("all models failed -> " + " | ".join(errors))
+    # Gemini fallback (long quota, free tier)
+    if gemini_available():
+        try:
+            ep = call_gemini(sys_prompt, user_prompt, temperature=0.8, max_tokens=500)
+            topic = (ep.get("topic") or "").strip()
+            moral = (ep.get("moral") or "").strip()
+            if not topic:
+                raise RuntimeError("empty topic: " + json.dumps(ep)[:300])
+            print("trend picked via Gemini", file=sys.stderr, flush=True)
+            return topic, moral
+        except Exception as e:
+            errors.append(f"gemini: {str(e)[:120]}")
+            print(f"  gemini failed: {str(e)[:120]}", file=sys.stderr, flush=True)
+    # Pollinations: no key needed, short JSON only
+    try:
+        ep = call_pollinations(sys_prompt, user_prompt, temperature=0.7, max_tokens=300)
+        topic = (ep.get("topic") or "").strip()
+        moral = (ep.get("moral") or "").strip()
+        if not topic:
+            raise RuntimeError("empty topic: " + json.dumps(ep)[:300])
+        print("trend picked via Pollinations", file=sys.stderr, flush=True)
+        return topic, moral
+    except Exception as e:
+        errors.append(f"pollinations: {str(e)[:120]}")
+        print(f"  pollinations failed: {str(e)[:120]}", file=sys.stderr, flush=True)
+    raise RuntimeError("all providers failed -> " + " | ".join(errors))
 
 if __name__ == "__main__":
-    if not OPENROUTER_API_KEY:
-        sys.exit("OPENROUTER_API_KEY not set - cannot pick trend")
+    if not OPENROUTER_API_KEY and not gemini_available():
+        print("OpenRouter key missing - trying Gemini/Pollinations fallback", file=sys.stderr, flush=True)
     # 2 rounds: a fresh model rotation after a short pause usually clears a 429 burst.
     for attempt in range(2):
         try:

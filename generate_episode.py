@@ -15,6 +15,7 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
 import quality  # script scoring + "beat the last episode" history
+from llm_fallback import call_gemini, gemini_available
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work"
@@ -301,17 +302,30 @@ Central insight: {row['moral']}
 def _llm_with_fallback(sys_prompt, user_prompt, max_tokens, label, expect_json=True):
     models = [OPENROUTER_MODEL] + [m for m in FALLBACK_MODELS if m != OPENROUTER_MODEL]
     failures = []
+    # Fast pass: one attempt per free model (a 429 means the tier is capped).
     for model in models:
-        for attempt in range(3):
+        try:
+            ep = _call_llm_once(model, None, sys_prompt, user_prompt, max_tokens, expect_json)
+            log(f"LLM OK via {model} ({label})")
+            return ep
+        except Exception as e:
+            log(f"model {model} {label} failed: {str(e)[:120]}")
+            failures.append(f"{model}: {e}")
+    if gemini_available():
+        for attempt in range(2):
             try:
-                ep = _call_llm_once(model, None, sys_prompt, user_prompt, max_tokens, expect_json)
-                log(f"LLM OK via {model} ({label}, attempt {attempt + 1})")
+                ep = call_gemini(sys_prompt, user_prompt, temperature=0.8,
+                                 max_tokens=max_tokens, expect_json=expect_json)
+                log(f"LLM OK via Gemini ({label}, attempt {attempt + 1})")
                 return ep
             except Exception as e:
-                log(f"model {model} {label} attempt {attempt + 1} failed: {e}")
-                failures.append(f"{model}: {e}")
-                time.sleep(20)
-    sys.exit(f"All LLM models failed ({label}):\n" + "\n\n".join(failures))
+                log(f"Gemini {label} attempt {attempt + 1} failed: {str(e)[:160]}")
+                failures.append(f"gemini: {e}")
+                if attempt == 0:
+                    time.sleep(20)
+    else:
+        failures.append("gemini: GEMINI_API_KEY not set")
+    sys.exit(f"All LLM providers failed ({label}):\n" + "\n\n".join(failures))
 
 def call_llm_long(row, sys_prompt, _unused):
     """50-minute episodes: meta + 3 narration parts stitched (free models cap output)."""
@@ -825,8 +839,8 @@ Reply with the SAME JSON shape (title, description, tags, moral, narration, thum
 
 
 def main():
-    if not OPENROUTER_API_KEY:
-        sys.exit("OPENROUTER_API_KEY not set")
+    if not OPENROUTER_API_KEY and not gemini_available():
+        sys.exit("No LLM key: set OPENROUTER_API_KEY or GEMINI_API_KEY")
 
     row = load_episode()
     log(f"episode: {row['id']} | {row['topic']}")
