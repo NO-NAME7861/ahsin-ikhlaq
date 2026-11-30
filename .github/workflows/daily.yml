@@ -79,9 +79,10 @@ jobs:
 
       - name: Pick trending topic (AI trend selector)
         id: trend
+        continue-on-error: true
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free' }}
+          OPENROUTER_MODEL: ${{ vars.TREND_MODELS || 'nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-lightning:free,baidu/ernie-5.5-flash-preview:free,openrouter/free' }}
           NICHET: "Cosmic universe / mind / brain exploration"
         run: |
           TOPIC_DATA=$(python pick_topic.py)

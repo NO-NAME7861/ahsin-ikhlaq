@@ -5,16 +5,27 @@ Trend-based content picker: asks OpenRouter LLM to pick the NEXT trending topic
 for the channel (current cosmic/universe/mind-exploration buzz) and prints
 JSON {"topic": "...", "moral": "..."}.
 Used by the self-dev workflow so every episode is trend-driven instead of CSV-order.
+
+Resilience: OPENROUTER_MODEL may be a comma-separated list. Every model is tried
+before giving up, so one rate-limited (429) model does not kill the run.
 """
 import os, sys, json, time, urllib.request
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_MODEL   = os.environ.get("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free")
+DEFAULT_MODELS = (
+    "nvidia/nemotron-3-ultra-550b-a55b:free,"
+    "google/gemma-4-31b-it:free,"
+    "google/gemma-4-26b-a4b-it:free,"
+    "nvidia/nemotron-3.5-lightning:free,"
+    "baidu/ernie-5.5-flash-preview:free,"
+    "openrouter/free"
+)
+MODELS = [m.strip() for m in os.environ.get("OPENROUTER_MODEL", DEFAULT_MODELS).split(",") if m.strip()]
 NICHET = os.environ.get("NICHET", "Cosmic universe / mind / brain exploration").strip()
 
-def call_llm(sys_prompt, user_prompt):
+def call_llm(model, sys_prompt, user_prompt):
     payload = json.dumps({
-        "model": OPENROUTER_MODEL,
+        "model": model,
         "messages": [{"role": "system", "content": sys_prompt},
                      {"role": "user", "content": user_prompt}],
         "temperature": 0.8,
@@ -30,7 +41,7 @@ def call_llm(sys_prompt, user_prompt):
             "HTTP-Referer": "https://github.com/NO-NAME7861/ahinikhlaq",
             "X-Title": "Universe Explorer Automation",
         })
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=90) as r:
         resp = json.loads(r.read())
     content = resp["choices"][0]["message"]["content"].strip()
     start, end = content.find("{"), content.rfind("}")
@@ -49,25 +60,34 @@ def pick():
         "Return ONLY valid JSON with keys: topic (short catchy phrase, max 80 chars), moral (one sentence lesson). "
         "No markdown fences, no extra text."
     )
-    ep = call_llm(sys_prompt, user_prompt)
-    topic = (ep.get("topic") or "").strip()
-    moral = (ep.get("moral") or "").strip()
-    if not topic:
-        raise RuntimeError("trend picker returned empty topic: " + json.dumps(ep)[:500])
-    return topic, moral
+    errors = []
+    for model in MODELS:
+        try:
+            ep = call_llm(model, sys_prompt, user_prompt)
+            topic = (ep.get("topic") or "").strip()
+            moral = (ep.get("moral") or "").strip()
+            if not topic:
+                raise RuntimeError("empty topic: " + json.dumps(ep)[:300])
+            print(f"trend picked via {model}", file=sys.stderr, flush=True)
+            return topic, moral
+        except Exception as e:
+            errors.append(f"{model}: {str(e)[:120]}")
+            print(f"  model {model} failed: {str(e)[:120]}", file=sys.stderr, flush=True)
+    raise RuntimeError("all models failed -> " + " | ".join(errors))
 
 if __name__ == "__main__":
     if not OPENROUTER_API_KEY:
         sys.exit("OPENROUTER_API_KEY not set - cannot pick trend")
-    for attempt in range(3):
+    # 2 rounds: a fresh model rotation after a short pause usually clears a 429 burst.
+    for attempt in range(2):
         try:
             topic, moral = pick()
             print(json.dumps({"topic": topic, "moral": moral}))
-            break
+            sys.exit(0)
         except SystemExit:
             raise
         except Exception as e:
-            print(f"trend pick failed (attempt {attempt + 1}): {e}", file=sys.stderr, flush=True)
-            if attempt < 2:
-                time.sleep(10)
-    sys.exit(0)
+            print(f"trend pick failed (round {attempt + 1}): {e}", file=sys.stderr, flush=True)
+            if attempt < 1:
+                time.sleep(30)
+    sys.exit(1)
