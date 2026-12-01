@@ -15,7 +15,7 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
 import quality  # script scoring + "beat the last episode" history
-from llm_fallback import call_gemini, gemini_available
+from llm_fallback import call_gemini, gemini_available, call_pollinations, pollinations_long
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work"
@@ -206,7 +206,7 @@ Central insight: {row['moral']}
 Previous narration (for reference, do NOT reuse its script):
 {narr}"""
     try:
-        fixed = _llm_with_fallback(sys_prompt, romanize_prompt, 8000, "romanize", expect_json=False)
+        fixed = _llm_with_fallback(sys_prompt, romanize_prompt, 8000, "romanize", expect_json=False, row=row)
         fixed = (fixed or "").strip()
         if fixed and not _has_non_latin_script(fixed):
             ep["narration"] = fixed
@@ -233,7 +233,7 @@ Central insight: {row['moral']}
 DRAFT NARRATION:
 {narr}"""
     try:
-        expanded = _llm_with_fallback(sys_prompt, expand_prompt, 8000, "expand", expect_json=False)
+        expanded = _llm_with_fallback(sys_prompt, expand_prompt, 8000, "expand", expect_json=False, row=row)
         w2 = len(expanded.split())
         log(f"expanded narration: {w2} words (was {wc})")
         if w2 > wc and not _has_non_latin_script(expanded):
@@ -293,13 +293,13 @@ Central insight: {row['moral']}
         log("LLM OK via long-form mode (3 narrations stitched)")
         return ep
 
-    ep = _llm_with_fallback(sys_prompt, user_prompt, 8000, "episode")
+    ep = _llm_with_fallback(sys_prompt, user_prompt, 8000, "episode", row=row)
     ep = _ensure_latin_script(row, sys_prompt, ep)
     return _ensure_narration_length(row, sys_prompt, ep)
 
 # ---- long-form (50-minute) mode -------------------------------------------
 
-def _llm_with_fallback(sys_prompt, user_prompt, max_tokens, label, expect_json=True):
+def _llm_with_fallback(sys_prompt, user_prompt, max_tokens, label, expect_json=True, row=None):
     models = [OPENROUTER_MODEL] + [m for m in FALLBACK_MODELS if m != OPENROUTER_MODEL]
     failures = []
     # Fast pass: one attempt per free model (a 429 means the tier is capped).
@@ -325,6 +325,44 @@ def _llm_with_fallback(sys_prompt, user_prompt, max_tokens, label, expect_json=T
                     time.sleep(20)
     else:
         failures.append("gemini: GEMINI_API_KEY not set")
+
+    # No-key fallback: Pollinations (metadata JSON + chunked narration).
+    try:
+        if expect_json:
+            meta_prompt = user_prompt + (
+                "\n\nReturn ONLY valid JSON with the same keys, but OMIT the narration key. "
+                "No markdown, no extra commentary."
+            )
+            ep = call_pollinations(sys_prompt, meta_prompt, temperature=0.8,
+                                   max_tokens=1400, expect_json=True)
+            if not isinstance(ep, dict):
+                raise RuntimeError("metadata is not a JSON object")
+            topic = (row or {}).get("topic", "the universe")
+            moral = (row or {}).get("moral", "Wonder is the beginning of understanding.")
+            query = " ".join(str(topic).split()[:3])
+            ep.setdefault("title", str(topic)[:70])
+            ep.setdefault("description",
+                          f"{topic} - explained with real science. Sources: NASA, ESA, peer-reviewed journals.")
+            ep.setdefault("tags", ["space", "universe", "science", "documentary"])
+            ep.setdefault("moral", moral)
+            ep.setdefault("image_prompts",
+                          [f"cinematic space scene {i + 1} for {topic}, photorealistic, dramatic lighting"
+                           for i in range(N_IMAGES)])
+            ep.setdefault("image_queries", [query] * N_IMAGES)
+            ep.setdefault("thumbnail_prompt", f"dramatic space thumbnail for {topic}, high contrast, no text")
+            ep.setdefault("thumbnail_query", query)
+            ep.setdefault("thumbnail_hook", "BEYOND THE UNIVERSE")
+            ep["narration"] = pollinations_long(
+                user_prompt, target_words=WORDS_TARGET, chunk_words=850, log=log)
+            log("LLM OK via Pollinations chunked fallback")
+            return ep
+        text = call_pollinations(sys_prompt, user_prompt, temperature=0.7,
+                                 max_tokens=1600, expect_json=False)
+        log(f"LLM OK via Pollinations ({label})")
+        return text
+    except Exception as e:
+        failures.append(f"pollinations: {e}")
+
     sys.exit(f"All LLM providers failed ({label}):\n" + "\n\n".join(failures))
 
 def call_llm_long(row, sys_prompt, _unused):
@@ -347,7 +385,7 @@ Topic seed: {row['topic']}
 Central insight: {row['moral']}
 
 {quality.prompt_context()}"""
-    meta = _llm_with_fallback(sys_prompt, meta_prompt, 4500, "meta")
+    meta = _llm_with_fallback(sys_prompt, meta_prompt, 4500, "meta", row=row)
     outline = meta.get("outline", [])
     outline_txt = "\n".join(f"Scene {i+1}: {o}" for i, o in enumerate(outline))
 
@@ -368,7 +406,7 @@ PART {part_no} ASSIGNMENT:
 {'Open the episode with a powerful hook. Cover outline scenes 1-3. End part 1 on a cliffhanger.' if part_no == 1 else ('Continue from part 1. Cover outline scenes 4-6. Keep tension rising. End part 2 mid-crescendo.' if part_no == 2 else 'Now land the plane. Cover the remaining outline scenes. End with the central philosophical insight, delivered with awe.')}
 
 Reply with plain text ONLY (no JSON, no markdown) - just the narration, ready for voiceover."""
-        part = _llm_with_fallback(sys_prompt, part_prompt, 6000, f"narration-part-{part_no}", expect_json=False)
+        part = _llm_with_fallback(sys_prompt, part_prompt, 6000, f"narration-part-{part_no}", expect_json=False, row=row)
         parts.append(part.strip())
 
     ep = dict(meta)
@@ -823,7 +861,7 @@ Reply with the SAME JSON shape (title, description, tags, moral, narration, thum
             "You are a ruthless YouTube script editor. You fix weak hooks, vague claims, "
             "padded writing and long sentences. You never invent facts. "
             "Reply ONLY with valid JSON, no markdown fences.",
-            prompt, 8000, "quality-revision")
+            prompt, 8000, "quality-revision", row=row)
     except Exception as e:
         log("quality revision failed (non-fatal):", e)
         return None
@@ -840,7 +878,7 @@ Reply with the SAME JSON shape (title, description, tags, moral, narration, thum
 
 def main():
     if not OPENROUTER_API_KEY and not gemini_available():
-        sys.exit("No LLM key: set OPENROUTER_API_KEY or GEMINI_API_KEY")
+        log("No OpenRouter/Gemini key - using no-key Pollinations fallback")
 
     row = load_episode()
     log(f"episode: {row['id']} | {row['topic']}")

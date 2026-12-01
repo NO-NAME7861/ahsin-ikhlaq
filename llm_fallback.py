@@ -2,18 +2,23 @@
 
 Providers:
   * Gemini (GEMINI_API_KEY, free tier ~1500 req/day) - long-form JSON/text.
-  * Pollinations (no key) - short JSON only (trend picking); long prompts return 402.
+  * Pollinations (no key) - short JSON and chunked long-form narration.
+    Anonymous tier: 1 reply / 45s per IP, ~850 words per 1600-token chunk.
 
 Both helpers return a parsed dict when expect_json=True, otherwise plain text.
 """
 import json
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
 POLLINATIONS_URL = "https://text.pollinations.ai/openai"
+POLLINATIONS_MODEL = os.environ.get("POLLINATIONS_MODEL", "openai-fast").strip()
+POLLINATIONS_INTERVAL = int(os.environ.get("POLLINATIONS_INTERVAL", "46"))
 
 _SAFETY = [
     {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_NONE"},
@@ -21,6 +26,8 @@ _SAFETY = [
     {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_NONE"},
     {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE"},
 ]
+
+_last_pollinations_ts = 0.0
 
 
 def gemini_available():
@@ -75,24 +82,87 @@ def call_gemini(system_prompt, user_prompt, temperature=0.9, max_tokens=12000, e
     return _extract_json(text) if expect_json else text
 
 
+def _pollinations_wait():
+    global _last_pollinations_ts
+    wait = POLLINATIONS_INTERVAL - (time.time() - _last_pollinations_ts)
+    if wait > 0:
+        time.sleep(wait)
+
+
 def call_pollinations(system_prompt, user_prompt, temperature=0.7, max_tokens=400, expect_json=True):
-    """No-key emergency provider. Keep max_tokens small (long prompts -> HTTP 402)."""
+    """No-key emergency provider with built-in 45s rate limiting."""
+    global _last_pollinations_ts
     messages = []
     if system_prompt:
         messages.append({"role": "system", "content": system_prompt})
     messages.append({"role": "user", "content": user_prompt})
     payload = json.dumps({
-        "model": os.environ.get("POLLINATIONS_MODEL", "openai"),
+        "model": POLLINATIONS_MODEL,
         "messages": messages,
         "temperature": temperature,
         "max_tokens": int(max_tokens),
     }).encode()
-    req = urllib.request.Request(
-        POLLINATIONS_URL, data=payload, method="POST",
-        headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        resp = json.loads(r.read())
-    text = (resp["choices"][0]["message"]["content"] or "").strip()
-    if not text:
-        raise RuntimeError("Pollinations empty content")
-    return _extract_json(text) if expect_json else text
+    last_err = None
+    for attempt in range(3):
+        _pollinations_wait()
+        req = urllib.request.Request(
+            POLLINATIONS_URL, data=payload, method="POST",
+            headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                resp = json.loads(r.read())
+            _last_pollinations_ts = time.time()
+            text = (resp["choices"][0]["message"]["content"] or "").strip()
+            if not text:
+                raise RuntimeError("Pollinations empty content")
+            return _extract_json(text) if expect_json else text
+        except urllib.error.HTTPError as e:
+            _last_pollinations_ts = time.time()
+            body = e.read().decode("utf-8", "replace")
+            if e.code == 402 and "FREE_LIMIT" in body:
+                m = re.search(r"Retry after (\d+)s", body)
+                wait = (int(m.group(1)) + 3) if m else POLLINATIONS_INTERVAL
+                print(f"  pollinations rate-limited; waiting {wait}s", flush=True)
+                time.sleep(wait)
+                last_err = RuntimeError("Pollinations rate limit")
+                continue
+            raise RuntimeError(f"Pollinations HTTP {e.code}: {body[:300]}")
+        except Exception as e:
+            _last_pollinations_ts = time.time()
+            last_err = e
+            time.sleep(5)
+    raise RuntimeError(f"Pollinations failed after retries: {last_err}")
+
+
+def pollinations_long(base_prompt, target_words=5000, chunk_words=850,
+                      max_tokens=1600, log=print):
+    """Generate long narration in ~850-word chunks with continuity.
+
+    Pollinations caps anonymous replies at ~1600 tokens, so a 5000-word
+    narration needs 6-7 calls. Each call is spaced by >=45s automatically.
+    """
+    total = max(1, (int(target_words) + chunk_words - 1) // chunk_words)
+    chunks = []
+    for i in range(total):
+        if i == 0:
+            prompt = (
+                f"{base_prompt}\n\n"
+                f"Write PART 1 of {total} of the narration (~{chunk_words} words). "
+                "Start from the beginning. IGNORE any earlier JSON-format instructions. "
+                "Return ONLY plain narration text."
+            )
+        else:
+            tail = chunks[-1][-1200:]
+            prompt = (
+                f"{base_prompt}\n\n"
+                f"CONTINUE the same narration. The previous part ended with:\n...{tail}\n\n"
+                f"Write PART {i + 1} of {total} (~{chunk_words} words). "
+                "Continue seamlessly; do not repeat or summarise. "
+                "IGNORE any earlier JSON-format instructions. Return ONLY plain narration text."
+            )
+        text = call_pollinations(
+            "You are a professional long-form YouTube storyteller. Return plain text only.",
+            prompt, temperature=0.85, max_tokens=max_tokens, expect_json=False)
+        chunks.append(text.strip())
+        log(f"  pollinations chunk {i + 1}/{total}: {len(text.split())} words")
+    return "\n\n".join(chunks)
