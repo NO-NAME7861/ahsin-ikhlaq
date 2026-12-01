@@ -55,7 +55,16 @@ jobs:
 
       - name: Decode YouTube token
         run: |
-          echo "${{ secrets.YOUTUBE_TOKEN_JSON }}" | base64 -d > token.json
+          TOKEN="${{ secrets.SHORTS_TOKEN_JSON }}"
+          if [ -z "$TOKEN" ]; then
+            TOKEN="${{ secrets.YOUTUBE_TOKEN_JSON }}"
+            echo "QUOTA_BUCKET=main" >> "$GITHUB_ENV"
+            echo "shorts: using main project (quota shared with long videos)"
+          else
+            echo "QUOTA_BUCKET=shorts" >> "$GITHUB_ENV"
+            echo "shorts: using dedicated project token (double quota)"
+          fi
+          echo "$TOKEN" | base64 -d > token.json
           test -s token.json && echo "token.json OK"
 
       - name: Generate short and upload
@@ -74,7 +83,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add state/shorts.json
+          git add state/shorts.json state/quota_ledger.json
           if git diff --cached --quiet; then
             echo "shorts state unchanged"
           else

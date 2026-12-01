@@ -360,6 +360,12 @@ def youtube_upload(ep, mp4, thumbnail=None):
         if status:
             log(f"upload {int(status.progress() * 100)}%")
     log(f"uploaded: https://youtu.be/{resp['id']}")
+    try:
+        import quota_ledger
+        quota_ledger.record_upload(units=1650)  # upload + thumbnail.set
+        log("quota ledger: " + quota_ledger.summary())
+    except Exception as e:
+        log("quota ledger skipped:", e)
     if thumbnail and Path(thumbnail).exists():
         for attempt in range(3):
             try:
@@ -421,6 +427,15 @@ def next_episode_id(shorts_count_done):
 def main():
     if not OPENROUTER_API_KEY:
         sys.exit("OPENROUTER_API_KEY not set")
+
+    try:
+        import quota_ledger
+        if not quota_ledger.can_upload(1):
+            log("YouTube quota ledger: " + quota_ledger.summary())
+            log("quota exhausted for today - short skipped, will retry next cron slot")
+            return 0
+    except Exception as e:
+        log("quota pre-check skipped:", e)
 
     state = load_state()
     if SHORTS_INDEX:

@@ -65,6 +65,9 @@ for attempt in range(5):
     run(["git", "checkout", "origin/main", "--", "state/episodes.json"])
     STATE.write_text(json.dumps(new_state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     run(["git", "add", "state/episodes.json"])
+    qfile = ROOT / "state" / "quota_ledger.json"
+    if qfile.exists():
+        run(["git", "add", "state/quota_ledger.json"])
     # The quality history is what makes "every video beats the last one" work,
     # so it must be committed with the episode state (otherwise each CI run
     # starts from an empty ladder).
