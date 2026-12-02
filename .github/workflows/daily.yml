@@ -49,7 +49,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: universe-episode
+  # One upload workflow at a time per repo: keeps quota_ledger.json and the
+  # state files consistent (no rebase conflicts, no duplicate uploads).
+  group: youtube-upload-queue
   cancel-in-progress: false
 
 jobs:

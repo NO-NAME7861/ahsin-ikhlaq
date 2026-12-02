@@ -30,7 +30,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: universe-shorts
+  group: youtube-upload-queue
   cancel-in-progress: false
 
 jobs:
