@@ -886,6 +886,16 @@ def main():
     if not OPENROUTER_API_KEY and not gemini_available():
         log("No OpenRouter/Gemini key - using no-key Pollinations fallback")
 
+    if UPLOAD and not DRY_RUN:
+        try:
+            import quota_ledger
+            if not quota_ledger.can_upload(1):
+                log("YouTube quota ledger: " + quota_ledger.summary())
+                log("quota exhausted for today - generation skipped, will retry next run")
+                return 0
+        except Exception as e:
+            log("quota pre-check skipped:", e)
+
     row = load_episode()
     log(f"episode: {row['id']} | {row['topic']}")
 
