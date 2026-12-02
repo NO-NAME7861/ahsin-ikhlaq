@@ -10,11 +10,13 @@ Run locally (test):  DRY_RUN=1 python generate_short.py
 import os, sys, json, csv, time, random, base64, asyncio, subprocess, re
 import urllib.request, urllib.parse
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work_shorts"
 STATE_FILE = ROOT / "state" / "shorts.json"
+DAILY_STATE_FILE = ROOT / "state" / "shorts_daily.json"
+SHORTS_PER_DAY = int(os.environ.get("SHORTS_PER_DAY", "5"))
 TOKEN_PATH = ROOT / "token.json"
 PLAYLIST_TITLE = os.environ.get("SHORTS_PLAYLIST_TITLE", "Universe & Philosophy Shorts").strip()
 WORK.mkdir(exist_ok=True)
@@ -125,6 +127,29 @@ def mark_done(ep_id):
     n = int(ep_id)
     STATE_FILE.write_text(json.dumps({"next_id": f"{n+1:03d}", "done": done, "count": len(done)},
                                      indent=2, ensure_ascii=False))
+
+def quota_day():
+    """YouTube quota day: resets at midnight Pacific (08:00 UTC in winter)."""
+    return (datetime.utcnow() - timedelta(hours=8)).date().isoformat()
+
+
+def load_daily_state():
+    try:
+        data = json.loads(DAILY_STATE_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        data = {}
+    today = quota_day()
+    if data.get("date") != today:
+        data = {"date": today, "count": 0}
+    return data
+
+
+def mark_daily_done():
+    data = load_daily_state()
+    data["count"] = int(data.get("count", 0)) + 1
+    DAILY_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    DAILY_STATE_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
 
 def _call_llm_once(model, sys_prompt, user_prompt, max_tokens=2500):
     payload = json.dumps({
@@ -428,6 +453,11 @@ def main():
     if not OPENROUTER_API_KEY:
         sys.exit("OPENROUTER_API_KEY not set")
 
+    daily = load_daily_state()
+    if int(daily.get("count", 0)) >= SHORTS_PER_DAY:
+        log(f"daily short cap reached ({daily['count']}/{SHORTS_PER_DAY}) - skipping")
+        return 0
+
     try:
         import quota_ledger
         if not quota_ledger.can_upload(1):
@@ -567,6 +597,7 @@ Angle: {angle}"""
         return
 
     vid = youtube_upload(ep, out_mp4, thumb)
+    mark_daily_done()
     mark_done(ep_id)
     log("done -> https://youtu.be/" + vid)
 
