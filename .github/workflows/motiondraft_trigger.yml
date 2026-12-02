@@ -1,0 +1,70 @@
+name: MotionDraft Scheduler Fallback
+
+# GitHub stopped firing schedule events in MotionDraftStudio after the
+# 2026-12-01 repo rename. This workflow lives in ahsin-ikhlaq (whose scheduler
+# still works) and dispatches MotionDraft's upload workflows at the right UTC
+# times. It is idempotent: MotionDraft has a daily gate, a 5/day cap and a
+# shared concurrency group, so a duplicate dispatch cannot double-upload.
+
+on:
+  schedule:
+    - cron: "20 * * * *"           # daily long gate (hourly)
+    - cron: "35 9,13,17,21 * * *"  # shorts batches
+    - cron: "35 10 * * *"          # God-Level series
+    - cron: "35 14 * * *"          # Transmigration series
+  workflow_dispatch:
+    inputs:
+      workflow:
+        description: "MotionDraft workflow file to dispatch"
+        required: true
+        default: "daily.yml"
+        type: choice
+        options:
+          - daily.yml
+          - shorts_daily.yml
+          - godsystem_daily.yml
+          - transmigrate_daily.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: motiondraft-trigger
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Dispatch due workflow
+        env:
+          GH_TOKEN: ${{ secrets.MOTIONDRAFT_TOKEN }}
+          CRON: ${{ github.event.schedule }}
+          MANUAL: ${{ inputs.workflow }}
+        run: |
+          set -euo pipefail
+          REPO="NO-NAME7861/MotionDraftStudio"
+
+          if [ -n "${MANUAL:-}" ]; then
+            WF="$MANUAL"
+          else
+            case "$CRON" in
+              "20 * * * *")           WF="daily.yml" ;;
+              "35 9,13,17,21 * * *")  WF="shorts_daily.yml" ;;
+              "35 10 * * *")          WF="godsystem_daily.yml" ;;
+              "35 14 * * *")          WF="transmigrate_daily.yml" ;;
+              *) echo "unknown schedule: $CRON"; exit 0 ;;
+            esac
+          fi
+
+          echo "target: $WF (trigger: ${CRON:-manual})"
+          active=$(gh run list --repo "$REPO" --workflow "$WF" --limit 20 \
+            --json status --jq '[.[] | select(.status=="queued" or .status=="in_progress")] | length')
+          if [ "$active" -gt 0 ]; then
+            echo "$WF already has $active active run(s) - skipping"
+            exit 0
+          fi
+
+          gh workflow run "$WF" --repo "$REPO" --ref main
+          echo "dispatched $WF"
