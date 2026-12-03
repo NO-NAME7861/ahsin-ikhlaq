@@ -46,6 +46,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install system deps
+        timeout-minutes: 15
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
