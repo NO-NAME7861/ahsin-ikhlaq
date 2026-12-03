@@ -194,14 +194,14 @@ def main():
                 merged[rel] = value
 
         if not push:
-            print(json.dumps(merged, indent=2, ensure_ascii=False))
+            print(json.dumps(merged, indent=2, ensure_ascii=True))
             return
 
         for rel, value in merged.items():
             path = ROOT / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
-                json.dumps(value, indent=2, ensure_ascii=False) + "\n",
+                json.dumps(value, indent=2, ensure_ascii=True) + "\n",
                 encoding="utf-8")
 
         # Move HEAD to the latest remote but keep our merged files in the
