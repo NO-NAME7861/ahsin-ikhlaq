@@ -99,8 +99,29 @@
       "words": 1277,
       "at": "2026-11-28T11:01:20Z",
       "title": "The Universe Has Two Ages: Why Measurements Disagree"
+    },
+    {
+      "id": "017",
+      "score": 80,
+      "breakdown": {
+        "hook": 20,
+        "facts": 20,
+        "structure": 9,
+        "length": 0,
+        "repetition": 6,
+        "clarity": 10,
+        "ending": 5,
+        "packaging": 10
+      },
+      "issues": [
+        "18 scenes - aim for 6-12 paragraphs.",
+        "Length is 1460 words vs target 2000 - off by 27%."
+      ],
+      "words": 1460,
+      "at": "2026-12-03T04:22:11Z",
+      "title": "Fast Radio Bursts: Cosmic Whispers That Outshine Galaxies"
     }
   ],
-  "best": 78,
+  "best": 80,
   "lessons": []
 }
