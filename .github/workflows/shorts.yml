@@ -53,21 +53,6 @@ jobs:
       - name: Install Python deps
         run: pip install -r requirements.txt
 
-      - name: Dispatch MotionDraft uploads (fallback scheduler)
-        env:
-          GH_TOKEN: ${{ secrets.MOTIONDRAFT_TOKEN }}
-        run: |
-          # MotionDraft's own schedule stopped after the 2026-12-01 repo rename.
-          # Kick its daily gate and shorts batch from this healthy scheduler.
-          # Both sides are idempotent: daily gate (5/day, 165-min gap) and
-          # shorts daily cap (5/day), so extra dispatches cannot double-upload.
-          gh workflow run daily.yml --repo NO-NAME7861/MotionDraftStudio --ref main \
-            && echo "dispatched MotionDraft daily" \
-            || echo "MotionDraft daily dispatch failed (non-fatal)"
-          gh workflow run shorts_daily.yml --repo NO-NAME7861/MotionDraftStudio --ref main \
-            && echo "dispatched MotionDraft shorts" \
-            || echo "MotionDraft shorts dispatch failed (non-fatal)"
-
       - name: Decode YouTube token
         run: |
           TOKEN="${{ secrets.SHORTS_TOKEN_JSON }}"
