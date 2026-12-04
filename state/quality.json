@@ -120,6 +120,28 @@
       "words": 1460,
       "at": "2026-12-03T04:22:11Z",
       "title": "Fast Radio Bursts: Cosmic Whispers That Outshine Galaxies"
+    },
+    {
+      "id": "023",
+      "score": 69,
+      "breakdown": {
+        "hook": 20,
+        "facts": 20,
+        "structure": 9,
+        "length": 0,
+        "repetition": 0,
+        "clarity": 10,
+        "ending": 0,
+        "packaging": 10
+      },
+      "issues": [
+        "32 scenes - aim for 6-12 paragraphs.",
+        "Length is 1378 words vs target 2000 - off by 31%.",
+        "Repeated phrases detected - vary the wording."
+      ],
+      "words": 1378,
+      "at": "2026-12-04T04:35:21Z",
+      "title": "The Wow! Signal: 72 Seconds That Changed Everything"
     }
   ],
   "best": 80,
