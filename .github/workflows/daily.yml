@@ -84,6 +84,8 @@ jobs:
 
       - name: Pick trending topic (AI trend selector)
         id: trend
+        # Manual episode_topic always wins: skip the AI trend picker when one is given.
+        if: ${{ github.event_name == 'schedule' || inputs.episode_topic == '' }}
         continue-on-error: true
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -109,8 +111,8 @@ jobs:
           EPISODE_INDEX: ${{ inputs.episode_index || '' }}
           TARGET_MINUTES: ${{ inputs.target_minutes || vars.TARGET_MINUTES || '12' }}
           NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'hi' }}
-          EPISODE_TOPIC: ${{ steps.trend.outputs.topic || inputs.episode_topic || '' }}
-          EPISODE_MORAL: ${{ steps.trend.outputs.moral || inputs.episode_moral || '' }}
+          EPISODE_TOPIC: ${{ inputs.episode_topic || steps.trend.outputs.topic || '' }}
+          EPISODE_MORAL: ${{ inputs.episode_moral || steps.trend.outputs.moral || '' }}
           MAX_MINUTES: ${{ inputs.max_minutes || '21' }}
           N_IMAGES: ${{ vars.N_IMAGES || '' }}
           UPLOAD: "1"
