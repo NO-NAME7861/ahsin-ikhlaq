@@ -110,7 +110,7 @@ jobs:
           EPISODES_CSV: ${{ vars.EPISODES_CSV || 'episodes.csv' }}
           EPISODE_INDEX: ${{ inputs.episode_index || '' }}
           TARGET_MINUTES: ${{ inputs.target_minutes || vars.TARGET_MINUTES || '12' }}
-          NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'hi' }}
+          NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'en' }}
           EPISODE_TOPIC: ${{ inputs.episode_topic || steps.trend.outputs.topic || '' }}
           EPISODE_MORAL: ${{ inputs.episode_moral || steps.trend.outputs.moral || '' }}
           MAX_MINUTES: ${{ inputs.max_minutes || '21' }}

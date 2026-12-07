@@ -76,7 +76,7 @@ jobs:
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-NeerjaExpressiveNeural' }}
           PRIVACY_STATUS: ${{ inputs.privacy || vars.PRIVACY_STATUS || 'public' }}
           SHORTS_TOPIC: ${{ inputs.shorts_topic || '' }}
-          NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'hi' }}
+          NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'en' }}
           UPLOAD: "1"
         run: python generate_short.py
 
