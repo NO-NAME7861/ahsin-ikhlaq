@@ -28,7 +28,7 @@ on:
       narration_lang:
         description: "Narration language: hi = Romanized Hindi-Urdu, en = English, ur = pure Roman Urdu"
         required: false
-        default: "hi"
+        default: "en"
         type: choice
         options: ["hi", "en", "ur"]
       episode_topic:
