@@ -324,7 +324,8 @@ def make_segment(img, seg, d, zoom_in):
                     "-crf", "20", str(seg)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-def build_video(image_paths, audio, srt, out_mp4):
+def build_video(image_paths, audio, srt, out_mp4, meta=None):
+    meta = meta or {}
     # optional light BGM under narration
     bgm = ROOT / "assets" / "music" / "epic_ambient.mp3"
     if bgm.exists():
@@ -349,20 +350,62 @@ def build_video(image_paths, audio, srt, out_mp4):
         segs.append(seg)
         log(f"segment {i+1}/{len(image_paths)} done ({per:.1f}s)")
 
+    # ---- branded intro / outro + in-video typography ----------------------
+    mg = None
+    brand = None
+    intro_d = 0.0
+    full_audio = audio
+    sub_srt = srt
     concat = WORK / "concat.mp4"
-    listfile = WORK / "concat.txt"
-    listfile.write_text("\n".join(f"file '{s.as_posix()}'" for s in segs), encoding="utf-8")
-    subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listfile),
-                    "-c", "copy", str(concat)], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        import motion_graphics as mg
+        brand = mg.build_branding(WORK, W, H, FPS,
+                                  meta.get("title", ""),
+                                  meta.get("pillar", "cosmos"))
+        intro_d = brand["intro_dur"]
+        concat = mg.concat_videos([brand["intro_video"]] + segs + [brand["outro_video"]],
+                                  WORK / "concat_branded.mp4", FPS, "fast", "20")
+        full_audio = WORK / "full_audio.mp3"
+        mg.concat_audio([brand["intro_audio"], audio, brand["outro_audio"]], full_audio)
+        sub_srt = mg.shift_srt(srt, WORK / "short_shifted.srt", intro_d)
+        log(f"motion branding ready (intro {brand['intro_dur']:.1f}s, "
+            f"outro {brand['outro_dur']:.1f}s)")
+    except Exception as e:
+        log("motion branding skipped (falling back to plain video):", e)
+        mg = None
+        brand = None
+        intro_d = 0.0
+        full_audio = audio
+        sub_srt = srt
+        listfile = WORK / "concat.txt"
+        listfile.write_text("\n".join(f"file '{s.as_posix()}'" for s in segs), encoding="utf-8")
+        subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(listfile),
+                        "-c", "copy", str(concat)], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    if mg is not None and brand is not None and meta.get("narration"):
+        try:
+            specs = mg.plan_cards(meta["narration"], meta.get("title", ""),
+                                  meta.get("pillar", "cosmos"), total,
+                                  offset=intro_d, short=True)
+            cards = mg.render_cards(specs, WORK, W, H, meta.get("pillar", "cosmos"))
+            if cards:
+                concat = mg.overlay_cards(concat, WORK / "concat_cards.mp4", cards,
+                                          FPS, "fast", "20")
+                log(f"motion cards added ({len(cards)})")
+        except Exception as e:
+            log("motion cards skipped (non-fatal):", e)
 
     sub_style = ("FontName=Noto Sans,FontSize=12,Bold=-1,PrimaryColour=&H00FFFFFF,"
                  "OutlineColour=&H00000000,BorderStyle=4,Outline=2,Shadow=0,MarginV=80")
-    subprocess.run(["ffmpeg", "-y", "-i", str(concat), "-i", str(audio),
-                    "-vf", f"subtitles={srt.as_posix()}:force_style='{sub_style}'",
+    sub_cwd = str(Path(sub_srt).resolve().parent)
+    sub_file = Path(sub_srt).name
+    subprocess.run(["ffmpeg", "-y", "-i", str(concat), "-i", str(full_audio),
+                    "-vf", f"subtitles={sub_file}:force_style='{sub_style}'",
                     "-c:v", "libx264", "-preset", "fast", "-crf", "20",
                     "-c:a", "aac", "-b:a", "192k", "-shortest", str(out_mp4)],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                   check=True, cwd=sub_cwd,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     log("video ready:", out_mp4)
 
 def youtube_upload(ep, mp4, thumbnail=None):
@@ -582,14 +625,22 @@ Angle: {angle}"""
     if not tts_ok:
         sys.exit(f"edge-tts failed for every voice; last error: {last_err}")
 
+    try:
+        from thumbnail import pillar_for
+        pillar = pillar_for(topic + " " + ep["title"])
+    except Exception:
+        pillar = "cosmos"
+
     out_mp4 = WORK / f"short_{ep_id}.mp4"
-    build_video(image_paths, mp3, srt, out_mp4)
+    build_video(image_paths, mp3, srt, out_mp4,
+                meta={"title": ep.get("title", ""), "pillar": pillar,
+                      "narration": narration})
 
     # 16:9 branded thumbnail (crop a centre band out of the first vertical image).
     thumb = None
     try:
         from PIL import Image
-        from thumbnail import make_thumbnail, pillar_for
+        from thumbnail import make_thumbnail
         src = Image.open(image_paths[0]).convert("RGB")
         w, h = src.size
         band_h = int(w * 9 / 16)
@@ -597,7 +648,6 @@ Angle: {angle}"""
         band = WORK / "thumb_band.jpg"
         src.crop((0, top, w, top + band_h)).save(band, "JPEG", quality=95)
         hook = (ep.get("thumbnail_hook") or "").strip() or ep["title"].split(":")[0][:32].upper()
-        pillar = pillar_for(topic + " " + ep["title"])
         thumb = WORK / f"thumb_{ep_id}.jpg"
         # Shorts: cap the hook font so the text stays small and decent.
         make_thumbnail(band, hook, pillar, thumb, max_font=12)

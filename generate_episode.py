@@ -613,7 +613,8 @@ def mix_narration_with_bgm(audio):
     log("BGM mixed with narration (volume 0.16 + loudnorm)")
     return mixed
 
-def build_video(image_paths, audio, srt, out_mp4, thumb):
+def build_video(image_paths, audio, srt, out_mp4, thumb, meta=None):
+    meta = meta or {}
     audio = mix_narration_with_bgm(audio)
     total = media_duration(audio)
     per = total / len(image_paths)
@@ -624,12 +625,53 @@ def build_video(image_paths, audio, srt, out_mp4, thumb):
         segs.append(seg)
         log(f"segment {i + 1}/{len(image_paths)} done ({per:.1f}s)")
 
-    list_file = WORK / "concat.txt"
-    list_file.write_text("\n".join(f"file '{s.as_posix()}'" for s in segs))
+    # ---- branded intro / outro + in-video typography ----------------------
+    mg = None
+    brand = None
+    intro_d = 0.0
+    full_audio = audio
+    sub_srt = srt
     concat = WORK / "concat.mp4"
-    subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
-                    "-c", "copy", str(concat)], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        import motion_graphics as mg
+        brand = mg.build_branding(WORK, W, H, FPS,
+                                  meta.get("title", ""),
+                                  meta.get("pillar", "cosmos"))
+        intro_d = brand["intro_dur"]
+        concat = mg.concat_videos([brand["intro_video"]] + segs + [brand["outro_video"]],
+                                  WORK / "concat_branded.mp4", FPS,
+                                  VIDEO_PRESET, VIDEO_CRF)
+        full_audio = WORK / "full_audio.mp3"
+        mg.concat_audio([brand["intro_audio"], audio, brand["outro_audio"]], full_audio)
+        sub_srt = mg.shift_srt(srt, WORK / "narration_shifted.srt", intro_d)
+        log(f"motion branding ready (intro {brand['intro_dur']:.1f}s, "
+            f"outro {brand['outro_dur']:.1f}s)")
+    except Exception as e:
+        log("motion branding skipped (falling back to plain video):", e)
+        mg = None
+        brand = None
+        intro_d = 0.0
+        full_audio = audio
+        sub_srt = srt
+        list_file = WORK / "concat.txt"
+        list_file.write_text("\n".join(f"file '{s.as_posix()}'" for s in segs))
+        subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
+                        "-c", "copy", str(concat)], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    # motion cards (kinetic typography) over the body of the episode
+    if mg is not None and brand is not None and meta.get("narration"):
+        try:
+            specs = mg.plan_cards(meta["narration"], meta.get("title", ""),
+                                  meta.get("pillar", "cosmos"), total,
+                                  offset=intro_d, short=False)
+            cards = mg.render_cards(specs, WORK, W, H, meta.get("pillar", "cosmos"))
+            if cards:
+                concat = mg.overlay_cards(concat, WORK / "concat_cards.mp4", cards,
+                                          FPS, VIDEO_PRESET, VIDEO_CRF)
+                log(f"motion cards added ({len(cards)})")
+        except Exception as e:
+            log("motion cards skipped (non-fatal):", e)
 
     font_size = 12
     margin_v = max(24, int(40 * H / 1080))
@@ -638,9 +680,9 @@ def build_video(image_paths, audio, srt, out_mp4, thumb):
     # ffmpeg's subtitles filter treats ':' as an option separator and chokes on
     # spaces in absolute Windows paths. Running from the subtitle's folder and
     # passing just the file name avoids both problems (and is a no-op on Linux).
-    sub_cwd = str(Path(srt).resolve().parent)
-    sub_file = Path(srt).name
-    subprocess.run(["ffmpeg", "-y", "-i", str(concat), "-i", str(audio),
+    sub_cwd = str(Path(sub_srt).resolve().parent)
+    sub_file = Path(sub_srt).name
+    subprocess.run(["ffmpeg", "-y", "-i", str(concat), "-i", str(full_audio),
                     "-vf", f"subtitles={sub_file}:force_style='{sub_style}'",
                     "-c:v", "libx264", "-preset", VIDEO_PRESET, "-crf", VIDEO_CRF,
                     "-c:a", "aac", "-b:a", "192k", "-shortest", str(out_mp4)],
@@ -977,7 +1019,9 @@ def main():
     log(f"thumbnail built (hook='{hook}', pillar={pillar})")
 
     out_mp4 = WORK / f"episode_{row['id']}.mp4"
-    build_video(image_paths, mp3, srt, out_mp4, thumb)
+    build_video(image_paths, mp3, srt, out_mp4, thumb,
+                meta={"title": ep.get("title", ""), "pillar": pillar,
+                      "narration": narration})
 
     if DRY_RUN or not UPLOAD:
         log("DRY_RUN/UPLOAD=0 - skipping upload. Video at:", out_mp4)

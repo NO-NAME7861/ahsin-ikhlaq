@@ -9,3 +9,6 @@ work_shorts/
 first_subscriber_watch.log
 *.log
 
+
+auth_out.txt
+auth_err.txt
