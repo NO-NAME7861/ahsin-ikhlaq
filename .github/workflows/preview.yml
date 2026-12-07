@@ -1,0 +1,106 @@
+name: Motion Preview (no upload)
+
+# Manual-only: renders one branded long and one branded short on the same
+# Ubuntu runner the scheduled jobs use, WITHOUT touching YouTube (no quota).
+# Download the artifacts to inspect intro/outro, motion cards and subtitles.
+on:
+  workflow_dispatch:
+    inputs:
+      episode_index:
+        description: "Episode ID for the long preview (e.g. 007)"
+        required: false
+        default: "007"
+        type: string
+      target_minutes:
+        description: "Narration target length in minutes"
+        required: false
+        default: "12"
+        type: string
+      shorts_topic:
+        description: "Force a short topic (optional)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  long-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation fonts-noto-core fonts-noto-ui-core
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+      - name: Render long (dry run)
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free' }}
+          TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-NeerjaExpressiveNeural' }}
+          NARRATION_LANG: en
+          EPISODE_INDEX: ${{ inputs.episode_index }}
+          TARGET_MINUTES: ${{ inputs.target_minutes }}
+          MAX_MINUTES: "21"
+          N_IMAGES: "6"
+          DRY_RUN: "1"
+          UPLOAD: "0"
+        run: python generate_episode.py
+      - name: Upload long preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: long-preview
+          path: |
+            work/*.mp4
+            work/*.srt
+            work/*.json
+            work/*.txt
+            work/thumb.jpg
+          retention-days: 3
+
+  short-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+      - name: Render short (dry run)
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free' }}
+          TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-NeerjaExpressiveNeural' }}
+          NARRATION_LANG: en
+          SHORTS_TOPIC: ${{ inputs.shorts_topic }}
+          SHORTS_PER_DAY: "99"
+          N_IMAGES: "6"
+          DRY_RUN: "1"
+          UPLOAD: "0"
+        run: python generate_short.py
+      - name: Upload short preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-preview
+          path: |
+            work_shorts/*.mp4
+            work_shorts/*.srt
+            work_shorts/*.json
+            work_shorts/*.txt
+            work_shorts/thumb_*.jpg
+          retention-days: 3
