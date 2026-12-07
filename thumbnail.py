@@ -29,6 +29,9 @@ PILLARS = {
     "cosmos": {"label": "COSMOS", "accent": (56, 189, 248)},
     "mind":   {"label": "MIND",   "accent": (167, 139, 250)},
     "brain":  {"label": "BRAIN",  "accent": (251, 146, 60)},
+    "physics": {"label": "PHYSICS", "accent": (45, 212, 191)},
+    "history": {"label": "HISTORY", "accent": (234, 179, 8)},
+    "biology": {"label": "BIOLOGY", "accent": (74, 222, 128)},
 }
 
 # Keyword routing for the three pillars. Scoring is word-boundary based;
@@ -55,19 +58,54 @@ _BRAIN_WORDS = (
 )
 _COSMOS_WORDS = (
     "universe", "cosmos", "cosmic", "galaxy", "galaxies", "black hole", "star",
-    "stars", "planet", "planets", "space", "big bang", "inflation", "quantum",
-    "entropy", "dark matter", "dark energy", "fermi", "drake", "multiverse",
-    "simulation", "time dilation", "relativity", "nebula", "telescope", "jwst",
+    "stars", "planet", "planets", "space", "big bang", "inflation",
+    "dark matter", "dark energy", "fermi", "drake", "multiverse",
+    "simulation", "nebula", "telescope", "jwst",
     "voyager", "europa", "mars", "moon", "sun", "light-year", "redshift",
-    "physics", "gravity", "hawking", "einstein", "bostrom", "kardashev", "dyson",
+    "gravity", "hawking", "bostrom", "kardashev", "dyson",
     "pale blue dot", "exoplanet", "asteroid", "comet", "supernova", "neutron",
     "pulsar", "quasar", "cosmology", "observable universe",
+)
+
+_PHYSICS_WORDS = (
+    "physics", "quantum", "relativity", "time dilation", "entropy",
+    "thermodynamics", "particle", "particles", "atom", "atoms", "electron",
+    "photon", "electromagnetism", "higgs", "standard model", "cern", "lhc",
+    "feynman", "newton", "maxwell", "bohr", "planck", "schrodinger",
+    "heisenberg", "spacetime", "speed of light", "light speed", "einstein",
+    "faster than light", "cosmic speed limit",
+    "double-slit", "double slit", "wave-particle", "uncertainty principle",
+    "nuclear", "radioactive", "laser", "superconductor", "plasma",
+)
+
+_HISTORY_WORDS = (
+    "history", "historical", "ancient", "civilisation", "civilization",
+    "empire", "archaeology", "archaeolog", "rome", "roman", "egypt",
+    "egyptian", "greece", "greek", "mesopotamia", "indus", "harappa",
+    "mohenjo", "mughal", "ottoman", "persia", "silk road", "antikythera",
+    "library of alexandria", "vikings", "renaissance", "revolution",
+    "world war", "cold war", "pharaoh", "pyramid", "babylon", "byzantine",
+    "mongol", "colonial", "independence", "printing press",
+)
+
+_BIOLOGY_WORDS = (
+    "biology", "biological", "cell", "cells", "dna", "gene", "genes",
+    "genome", "protein", "enzyme", "mitochondria", "bacteria", "microbiome",
+    "virus", "immune", "immunity", "evolution", "natural selection",
+    "species", "organism", "metabolism", "hormone", "cortisol", "insulin",
+    "cancer", "telomere", "telomeres", "photosynthesis", "plant", "plants",
+    "botany", "neuron", "neurons", "synapse", "organ", "heart", "gut",
+    "sleep", "circadian", "muscle", "aging", "longevity", "reproduction",
+    "embryo", "ecology", "ecosystem", "antibody", "antibodies",
 )
 
 _PILLAR_RE = {
     "mind": re.compile(r"\b(" + "|".join(_MIND_WORDS) + r")\b", re.I),
     "brain": re.compile(r"\b(" + "|".join(_BRAIN_WORDS) + r")\b", re.I),
     "cosmos": re.compile(r"\b(" + "|".join(_COSMOS_WORDS) + r")\b", re.I),
+    "physics": re.compile(r"\b(" + "|".join(_PHYSICS_WORDS) + r")\b", re.I),
+    "history": re.compile(r"\b(" + "|".join(_HISTORY_WORDS) + r")\b", re.I),
+    "biology": re.compile(r"\b(" + "|".join(_BIOLOGY_WORDS) + r")\b", re.I),
 }
 
 
@@ -244,7 +282,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--image", required=True)
     ap.add_argument("--hook", required=True)
-    ap.add_argument("--pillar", default="auto", choices=["auto", "cosmos", "mind", "brain"])
+    ap.add_argument("--pillar", default="auto", choices=["auto", "cosmos", "mind", "brain", "physics", "history", "biology"])
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     pillar = pillar_for(a.hook) if a.pillar == "auto" else a.pillar

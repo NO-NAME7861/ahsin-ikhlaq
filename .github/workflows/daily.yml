@@ -91,7 +91,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_MODEL: ${{ vars.TREND_MODELS || 'nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-lightning:free,baidu/ernie-5.5-flash-preview:free,openrouter/free' }}
-          NICHET: "Cosmic universe / mind / brain exploration"
+          NICHET: "Cosmic universe / mind / brain / physics / history / biology exploration"
         run: |
           TOPIC_DATA=$(python pick_topic.py)
           TOPIC=$(echo "$TOPIC_DATA" | python -c "import sys, json; d=json.load(sys.stdin); print((d.get('topic') or '').strip())")

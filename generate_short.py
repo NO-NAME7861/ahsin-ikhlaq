@@ -88,6 +88,20 @@ TOPICS = [
     "The mere exposure effect", "Why multitasking fails", "The peak-end rule",
     "Loss aversion explained", "The placebo effect", "Why you can't stop scrolling",
     "Attachment styles explained", "The misinformation effect", "Why memory is a reconstruction",
+    # physics
+    "Why nothing can travel faster than light", "Quantum entanglement explained", "What is the Higgs field",
+    "The double-slit experiment", "Why time slows near a black hole", "What is dark matter",
+    "Why atoms are mostly empty space", "The speed of light in everyday life",
+    # history
+    "The Library of Alexandria myth", "The Antikythera mechanism", "The Indus Valley civilisation",
+    "How Rome fell", "The Silk Road explained", "The invention of writing", "The printing press revolution",
+    # biology
+    "How memory works in the brain", "Why cancer happens", "The gut-brain axis", "How DNA stores information",
+    "Why we sleep", "How muscles grow", "The immune system explained", "How cells communicate",
+    "What mitochondria do", "Why we age",
+    # consciousness
+    "The hard problem of consciousness", "Why you are not your thoughts", "What split-brain patients reveal",
+    "Do we have free will", "Why dreams feel real", "The illusion of the self",
 ]
 
 ANGLES = [

@@ -791,6 +791,12 @@ PILLAR_PLAYLISTS = {
              "Consciousness, perception and the self - where neuroscience meets philosophy."),
     "brain": ("Brain Traps",
               "Psychology, biases and the hidden machinery of everyday decisions."),
+    "physics": ("Physics Files",
+                "The laws that hold the universe together - relativity, quantum mechanics, energy and light."),
+    "history": ("History Files",
+                "The civilisations, discoveries and turning points that made the modern world."),
+    "biology": ("Biology Files",
+                "Life, cells, evolution and the machinery that keeps living things alive."),
 }
 
 def add_to_playlist(video_id, pillar=None):
@@ -964,7 +970,7 @@ def main():
     from thumbnail import make_thumbnail, pillar_for
     hook = (ep.get("thumbnail_hook") or "").strip() or _hook_from_title(ep.get("title", ""))
     pillar = (row.get("pillar") or "").strip().lower()
-    if pillar not in ("cosmos", "mind", "brain"):
+    if pillar not in PILLAR_PLAYLISTS:
         pillar = pillar_for(row["topic"] + " " + ep.get("title", ""))
     thumb = WORK / "thumb.jpg"
     make_thumbnail(thumb_base, hook, pillar, thumb)
