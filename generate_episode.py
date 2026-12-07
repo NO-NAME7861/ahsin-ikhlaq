@@ -15,6 +15,7 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 
 import quality  # script scoring + "beat the last episode" history
+import image_sources as imgsrc
 from llm_fallback import call_gemini, gemini_available, call_pollinations, pollinations_long
 
 ROOT = Path(__file__).resolve().parent
@@ -524,13 +525,24 @@ def _starfield_image(dest, seed):
     return True
 
 def gen_image(prompt, dest, seed, query=None):
-    """1) NASA image library (real photos)  2) Pollinations  3) local starfield (always works)."""
+    """1) NASA  2) Wikimedia Commons  3) Pollinations  4) local starfield.
+
+    Returns True for generated/starfield images, or a credit dict when a real
+    Wikimedia photo was used (callers collect those for the description).
+    """
     try:
         if _nasa_image(query or prompt, dest):
             log("image from NASA library:", (query or prompt)[:60])
             return True
     except Exception as e:
-        log("NASA image lookup failed, trying generators:", e)
+        log("NASA image lookup failed, trying Wikimedia:", e)
+    try:
+        credit = imgsrc.wiki_image(query or prompt, dest)
+        if credit:
+            log("image from Wikimedia:", credit["title"][:70])
+            return credit
+    except Exception as e:
+        log("Wikimedia lookup failed, trying generators:", e)
     for attempt in range(2):
         try:
             url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
@@ -986,15 +998,22 @@ def main():
     prompts = ep["image_prompts"][:N_IMAGES]
     queries = ep.get("image_queries") or []
     image_paths = []
+    credits = []
     seed0 = random.randint(1000, 999999)
     for i, p in enumerate(prompts):
         dest = WORK / f"img_{i:02d}.png"
         q = queries[i] if i < len(queries) else None
-        if gen_image(p + IMAGE_SUFFIX, dest, seed0 + i, query=q):
+        result = gen_image(p + IMAGE_SUFFIX, dest, seed0 + i, query=q)
+        if result:
             image_paths.append(dest)
+            if isinstance(result, dict):
+                credits.append(result)
         time.sleep(2)
     if len(image_paths) < 8:
         sys.exit(f"only {len(image_paths)} images generated - aborting")
+    if credits:
+        ep["description"] = imgsrc.append_credits(ep.get("description", ""), credits)
+        log(f"Wikimedia image credits added ({len(credits)} images)")
 
     mp3, srt = WORK / "narration.mp3", WORK / "narration.srt"
     run_tts(WORK / "narration.txt", mp3, srt)

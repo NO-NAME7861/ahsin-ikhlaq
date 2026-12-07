@@ -12,6 +12,8 @@ import urllib.request, urllib.parse
 from pathlib import Path
 from datetime import datetime, timedelta
 
+import image_sources as imgsrc
+
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work_shorts"
 STATE_FILE = ROOT / "state" / "shorts.json"
@@ -280,12 +282,20 @@ def _starfield_image(dest, seed):
     return True
 
 def gen_image(prompt, dest, seed, query=None):
+    # returns True for generated images, or a credit dict for Wikimedia photos
     try:
         if _nasa_image(query or prompt, dest):
             log("image from NASA library:", (query or prompt)[:60])
             return True
     except Exception as e:
-        log("NASA image lookup failed, trying generators:", e)
+        log("NASA image lookup failed, trying Wikimedia:", e)
+    try:
+        credit = imgsrc.wiki_image(query or prompt, dest)
+        if credit:
+            log("image from Wikimedia:", credit["title"][:70])
+            return credit
+    except Exception as e:
+        log("Wikimedia lookup failed, trying generators:", e)
     for attempt in range(2):
         try:
             url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
@@ -590,15 +600,22 @@ Angle: {angle}"""
     prompts = ep["image_prompts"][:N_IMAGES]
     queries = ep.get("image_queries") or []
     image_paths = []
+    credits = []
     seed0 = random.randint(1000, 999999)
     for i, p in enumerate(prompts):
         dest = WORK / f"img_{i:02d}.png"
         q = queries[i] if i < len(queries) else None
-        if gen_image(p + ", photorealistic, cinematic, vertical, dramatic lighting, ultra detailed, no text, no watermark", dest, seed0 + i, query=q):
+        result = gen_image(p + ", photorealistic, cinematic, vertical, dramatic lighting, ultra detailed, no text, no watermark", dest, seed0 + i, query=q)
+        if result:
             image_paths.append(dest)
+            if isinstance(result, dict):
+                credits.append(result)
         time.sleep(2)
     if len(image_paths) < 3:
         sys.exit(f"only {len(image_paths)} images generated - aborting")
+    if credits:
+        ep["description"] = imgsrc.append_credits(ep.get("description", ""), credits)
+        log(f"Wikimedia image credits added ({len(credits)} images)")
 
     narration = ep["narration"]
     (WORK / "narration.txt").write_text(narration, encoding="utf-8")

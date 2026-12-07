@@ -49,7 +49,7 @@ jobs:
           EPISODE_INDEX: ${{ inputs.episode_index }}
           TARGET_MINUTES: ${{ inputs.target_minutes }}
           MAX_MINUTES: "21"
-          N_IMAGES: "6"
+          N_IMAGES: "8"
           DRY_RUN: "1"
           UPLOAD: "0"
         run: python generate_episode.py
