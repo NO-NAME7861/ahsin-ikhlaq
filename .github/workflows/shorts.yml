@@ -1,11 +1,9 @@
 name: Daily Universe Shorts
 
+# Single dispatcher: scheduler.ps1 triggers 5 slots per quota day
+# (09:05-13:05 + 13:35 UTC catch-up). GitHub schedule crons were removed to
+# avoid duplicate runs; generate_short.py stops at 5/day.
 on:
-  schedule:
-    # 5 shorts per quota day (resets 08:00 UTC / 1 PM PKT). Six slots so a
-    # dropped GitHub cron is caught up; generate_short.py stops at 5/day.
-    - cron: "5 9,10,11,12,13 * * *"
-    - cron: "35 13 * * *"  # catch-up slot
   workflow_dispatch:
     inputs:
       privacy:

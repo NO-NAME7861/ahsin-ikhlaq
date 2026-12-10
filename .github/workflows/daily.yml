@@ -1,12 +1,10 @@
 name: Daily Universe Explorer Upload
 
+# Single dispatcher: scheduler.ps1 on the local Windows box triggers 5 runs
+# per day at 14:00-18:00 UTC (7-11 PM PKT). GitHub schedule crons were removed
+# to avoid duplicate runs. Shorts use SHORTS_TOKEN_JSON (second project), so
+# all 6 main-project uploads stay available for longs.
 on:
-  schedule:
-    # 5 long episodes per day (uploaded daily) - minimum 20 minutes target each
-    # 14:00-18:00 UTC slots (PKT: 7 PM - 11 PM). Shorts run first (09:00-13:35)
-    # and use 5 uploads; only the first long fits in the shared 10,000-unit quota
-    # until SHORTS_TOKEN_JSON (second project) exists.
-    - cron: "0 14,15,16,17,18 * * *"
   workflow_dispatch:
     inputs:
       privacy:
