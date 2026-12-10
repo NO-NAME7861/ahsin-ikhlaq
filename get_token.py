@@ -86,7 +86,9 @@ def main():
         "client_id": client_id,
         "client_secret": client_secret,
         "scopes": SCOPES.split(),
-        "expiry": "2099-01-01T00:00:00Z",
+        # Past date so google-auth refreshes at upload time (long renders can
+        # outlive the 1-hour access token).
+        "expiry": "2000-01-01T00:00:00Z",
     }
     Path("token.json").write_text(json.dumps(out, indent=2))
     print("OK - token.json created. Keep it SECRET (it lets anyone upload to your channel).")

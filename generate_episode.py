@@ -1047,6 +1047,12 @@ def main():
         return
 
     vid = youtube_upload(ep, out_mp4, thumb)
+    if not vid:
+        log("no upload happened - leaving the episode for the next slot")
+        return
+    (WORK / "uploaded.json").write_text(
+        json.dumps({"id": vid, "episode": row["id"]}, ensure_ascii=False),
+        encoding="utf-8")
     add_to_playlist(vid, pillar)
     # TikTok cross-post is best-effort and non-fatal (needs TikTok dev token).
     try:
