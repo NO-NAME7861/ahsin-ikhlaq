@@ -1053,6 +1053,21 @@ def main():
     (WORK / "uploaded.json").write_text(
         json.dumps({"id": vid, "episode": row["id"]}, ensure_ascii=False),
         encoding="utf-8")
+    # Remember what was published so the trend picker never repeats a topic.
+    try:
+        hist_path = ROOT / "state" / "topic_history.json"
+        hist = json.loads(hist_path.read_text(encoding="utf-8")) if hist_path.exists() else {"topics": []}
+        items = [x for x in (hist.get("topics") or []) if isinstance(x, dict)]
+        items.append({
+            "topic": row.get("topic", ""),
+            "date": datetime.now(timezone.utc).date().isoformat(),
+            "video": vid,
+        })
+        hist["topics"] = items[-80:]
+        hist_path.write_text(json.dumps(hist, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        log("topic history updated")
+    except Exception as e:
+        log("topic history skipped:", e)
     add_to_playlist(vid, pillar)
     # TikTok cross-post is best-effort and non-fatal (needs TikTok dev token).
     try:

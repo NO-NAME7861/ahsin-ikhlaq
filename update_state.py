@@ -66,7 +66,8 @@ for attempt in range(5):
     # The quota ledger and daily upload count MUST be committed after every
     # upload, even when no new episode id was added. Otherwise the gate keeps
     # thinking the slot is free and overspends the YouTube quota.
-    for rel in ("state/quota_ledger.json", "state/daily_uploads.json", "state/quality.json"):
+    for rel in ("state/quota_ledger.json", "state/daily_uploads.json",
+                "state/quality.json", "state/topic_history.json"):
         f = ROOT / rel
         if f.exists():
             run(["git", "add", rel])

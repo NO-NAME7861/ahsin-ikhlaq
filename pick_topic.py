@@ -10,8 +10,21 @@ Resilience: OPENROUTER_MODEL may be a comma-separated list. Every model is tried
 before giving up, so one rate-limited (429) model does not kill the run.
 """
 import os, sys, json, time, urllib.request
+from pathlib import Path
 
 from llm_fallback import call_gemini, call_pollinations, gemini_available
+
+ROOT = Path(__file__).resolve().parent
+HISTORY = ROOT / "state" / "topic_history.json"
+
+
+def recent_topics(limit=12):
+    try:
+        data = json.loads(HISTORY.read_text(encoding="utf-8"))
+        items = data.get("topics") or []
+        return [str(x.get("topic") or "").strip() for x in items[-limit:] if x.get("topic")]
+    except Exception:
+        return []
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 DEFAULT_MODELS = (
@@ -61,6 +74,13 @@ def pick():
         "Return ONLY valid JSON with keys: topic (short catchy phrase, max 80 chars), moral (one sentence lesson). "
         "No markdown fences, no extra text."
     )
+    used = recent_topics()
+    if used:
+        user_prompt += (
+            "\n\nThe channel already published these recent topics. DO NOT repeat them, "
+            "do not make a close paraphrase, and do not pick the same story from a different angle:\n"
+            + "\n".join(f"- {t}" for t in used)
+        )
     errors = []
     for model in MODELS:
         try:
