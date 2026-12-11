@@ -83,6 +83,8 @@ jobs:
           NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'en' }}
           # Never spend upload slots that today's 5 longs still need.
           LONG_DAILY_LIMIT: "5"
+          # 4 shorts/day is the target (5 longs + 4 shorts = 9 uploads).
+          SHORTS_PER_DAY: "4"
           # One upload costs 1700 units (insert + thumbnail + playlist).
           YOUTUBE_UPLOAD_UNITS: "1700"
           UPLOAD: "1"

@@ -531,7 +531,11 @@ def main():
     try:
         import quota_ledger
         reserve = 0
-        if LONG_DAILY_LIMIT > 0 and 8 <= datetime.utcnow().hour < 21:
+        # A dedicated Shorts project has its own 10,000 units; only reserve
+        # when Shorts and longs share the same project.
+        if (LONG_DAILY_LIMIT > 0
+                and os.environ.get("QUOTA_BUCKET", "main").strip().lower() == "main"
+                and 8 <= datetime.utcnow().hour < 21):
             try:
                 ld = json.loads(LONG_STATE_FILE.read_text(encoding="utf-8"))
                 done = int(ld.get("count", 0)) if ld.get("date") == quota_ledger.quota_day() else 0
