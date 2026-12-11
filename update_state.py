@@ -42,8 +42,7 @@ local = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {"n
 local_done = set(local.get("done", []))  # captured before any checkout
 
 if not local_done:
-    print("local state has no completed ids; nothing to record")
-    sys.exit(0)
+    print("local state has no completed ids; recording quota state only")
 
 for attempt in range(5):
     run(["git", "fetch", "origin", "main"], check=True)
@@ -51,39 +50,37 @@ for attempt in range(5):
     remote_done = set(remote.get("done", []))
 
     pending = [i for i in ids if i in local_done and i not in remote_done]
-    if not pending:
-        print("no new done ids to record; remote already ahead, nothing to do")
-        print(f"remote state: {remote}")
-        break
+    if pending:
+        # keep canonical csv order so the file stays diff-friendly
+        done = [i for i in ids if i in remote_done or i in pending]
+        cur_idx = max(ids.index(i) for i in pending)
+        next_id = ids[(cur_idx + 1) % len(ids)]
+        new_state = {"next_id": next_id, "done": done}
 
-    # keep canonical csv order so the file stays diff-friendly
-    done = [i for i in ids if i in remote_done or i in pending]
-    cur_idx = max(ids.index(i) for i in pending)
-    next_id = ids[(cur_idx + 1) % len(ids)]
-    new_state = {"next_id": next_id, "done": done}
+        run(["git", "checkout", "origin/main", "--", "state/episodes.json"])
+        STATE.write_text(json.dumps(new_state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        run(["git", "add", "state/episodes.json"])
+    else:
+        print("no new done ids to record; committing quota/quality state only")
 
-    run(["git", "checkout", "origin/main", "--", "state/episodes.json"])
-    STATE.write_text(json.dumps(new_state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    run(["git", "add", "state/episodes.json"])
-    qfile = ROOT / "state" / "quota_ledger.json"
-    if qfile.exists():
-        run(["git", "add", "state/quota_ledger.json"])
-    df = ROOT / "state" / "daily_uploads.json"
-    if df.exists():
-        run(["git", "add", "state/daily_uploads.json"])
-    # The quality history is what makes "every video beats the last one" work,
-    # so it must be committed with the episode state (otherwise each CI run
-    # starts from an empty ladder).
-    qfile = ROOT / "state" / "quality.json"
-    if qfile.exists():
-        run(["git", "add", "state/quality.json"])
+    # The quota ledger and daily upload count MUST be committed after every
+    # upload, even when no new episode id was added. Otherwise the gate keeps
+    # thinking the slot is free and overspends the YouTube quota.
+    for rel in ("state/quota_ledger.json", "state/daily_uploads.json", "state/quality.json"):
+        f = ROOT / rel
+        if f.exists():
+            run(["git", "add", rel])
+
     p = run(["git", "commit", "-m", "chore: advance episode state + quality history"], check=False)
     if p.returncode != 0:
         print("nothing to commit; state already in sync")
         break
     try:
         run(["git", "push", "origin", "HEAD:main"])
-        print("state pushed:", json.dumps(new_state, ensure_ascii=False))
+        if pending:
+            print("state pushed:", json.dumps(new_state, ensure_ascii=False))
+        else:
+            print("quota/quality state pushed")
         break
     except subprocess.CalledProcessError:
         print(f"push rejected (attempt {attempt + 1}); re-fetching and retrying")
