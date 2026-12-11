@@ -72,6 +72,7 @@ jobs:
         env:
           DAILY_UPLOAD_LIMIT: "5"
           UPLOAD_GAP_MINUTES: "0"
+          YOUTUBE_UPLOAD_UNITS: "1700"
           # 5-long/day starts on the 2026-12-11 quota day. Today stays at 1
           # so the 5-Shorts batch still fits in the shared 10,000-unit quota.
           FIVE_LONG_START: "2026-12-11"

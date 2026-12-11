@@ -81,6 +81,10 @@ jobs:
           PRIVACY_STATUS: ${{ inputs.privacy || vars.PRIVACY_STATUS || 'public' }}
           SHORTS_TOPIC: ${{ inputs.shorts_topic || '' }}
           NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'en' }}
+          # Never spend upload slots that today's 5 longs still need.
+          LONG_DAILY_LIMIT: "5"
+          # One upload costs 1700 units (insert + thumbnail + playlist).
+          YOUTUBE_UPLOAD_UNITS: "1700"
           UPLOAD: "1"
         run: python generate_short.py
 

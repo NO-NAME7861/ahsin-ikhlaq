@@ -19,6 +19,9 @@ WORK = ROOT / "work_shorts"
 STATE_FILE = ROOT / "state" / "shorts.json"
 DAILY_STATE_FILE = ROOT / "state" / "shorts_daily.json"
 SHORTS_PER_DAY = int(os.environ.get("SHORTS_PER_DAY", "5"))
+# Slots the long-video pipeline still needs today; Shorts must not spend them.
+LONG_DAILY_LIMIT = int(os.environ.get("LONG_DAILY_LIMIT", "0"))
+LONG_STATE_FILE = ROOT / "state" / "daily_uploads.json"
 TOKEN_PATH = ROOT / "token.json"
 PLAYLIST_TITLE = os.environ.get("SHORTS_PLAYLIST_TITLE", "Universe & Philosophy Shorts").strip()
 WORK.mkdir(exist_ok=True)
@@ -454,7 +457,7 @@ def youtube_upload(ep, mp4, thumbnail=None):
     log(f"uploaded: https://youtu.be/{resp['id']}")
     try:
         import quota_ledger
-        quota_ledger.record_upload(units=1650)  # upload + thumbnail.set
+        quota_ledger.record_upload(units=1700)  # insert + thumbnail.set + playlist insert
         log("quota ledger: " + quota_ledger.summary())
     except Exception as e:
         log("quota ledger skipped:", e)
@@ -527,9 +530,20 @@ def main():
 
     try:
         import quota_ledger
-        if not quota_ledger.can_upload(1):
+        reserve = 0
+        if LONG_DAILY_LIMIT > 0 and 8 <= datetime.utcnow().hour < 21:
+            try:
+                ld = json.loads(LONG_STATE_FILE.read_text(encoding="utf-8"))
+                done = int(ld.get("count", 0)) if ld.get("date") == quota_ledger.quota_day() else 0
+            except Exception:
+                done = 0
+            reserve = max(0, LONG_DAILY_LIMIT - done)
+        if not quota_ledger.can_upload(1 + reserve):
             log("YouTube quota ledger: " + quota_ledger.summary())
-            log("quota exhausted for today - short skipped, will retry next cron slot")
+            if reserve:
+                log(f"quota reserved for {reserve} remaining long upload(s) today - short skipped")
+            else:
+                log("quota exhausted for today - short skipped, will retry next cron slot")
             return 0
     except Exception as e:
         log("quota pre-check skipped:", e)
