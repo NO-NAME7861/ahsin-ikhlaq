@@ -23,6 +23,11 @@ on:
         default: "en"
         type: choice
         options: ["hi", "en", "ur"]
+      reserve_longs:
+        description: "How many long-video uploads to reserve quota for (set 0 late in a quota day when no longs remain)"
+        required: false
+        default: "5"
+        type: string
 
 permissions:
   contents: write
@@ -81,8 +86,10 @@ jobs:
           PRIVACY_STATUS: ${{ inputs.privacy || vars.PRIVACY_STATUS || 'public' }}
           SHORTS_TOPIC: ${{ inputs.shorts_topic || '' }}
           NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'en' }}
-          # Never spend upload slots that today's 5 longs still need.
-          LONG_DAILY_LIMIT: "5"
+          # Never spend upload slots that today's 5 longs still need. Set
+          # reserve_longs=0 when the quota day is nearly over and all long
+          # slots are done (or missed): the leftover units expire in minutes.
+          LONG_DAILY_LIMIT: ${{ inputs.reserve_longs || '5' }}
           # 4 shorts/day is the target (5 longs + 4 shorts = 9 uploads).
           SHORTS_PER_DAY: "4"
           # One upload costs 1700 units (insert + thumbnail + playlist).
