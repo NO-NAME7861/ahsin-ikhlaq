@@ -236,6 +236,14 @@ def make_thumbnail(base_image, hook: str, pillar: str, out_path,
         bgrad.putpixel((0, y), int(170 * max(0, (y - H * 0.62) / (H * 0.38)) ** 1.4))
     img = Image.composite(black, img, bgrad.resize((W, H)))
 
+    # Fade the top too: NASA infographics often have a burned-in title banner.
+    # Darkening it keeps the wordmark clean and hides clipped source text.
+    tgrad = Image.new("L", (1, H), 0)
+    top_h = int(H * 0.22)
+    for y in range(top_h):
+        tgrad.putpixel((0, y), int(150 * (1 - y / top_h) ** 1.1))
+    img = Image.composite(black, img, tgrad.resize((W, H)))
+
     draw = ImageDraw.Draw(img)
 
     # --- hook text -------------------------------------------------------

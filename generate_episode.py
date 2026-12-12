@@ -448,6 +448,20 @@ def _http_get(url, timeout=90, min_bytes=15_000):
         raise RuntimeError(f"not an image ({data[:32]!r}): {url[:120]}")
     return data
 
+_NASA_BAD = re.compile(
+    r"infographic|diagram|chart|graph|poster|graphic|calendar|fact sheet|"
+    r"labeled|annotated",
+    re.I,
+)
+
+
+def _nasa_ok(item):
+    """Skip NASA infographics/charts: their burned-in text ruins thumbnails."""
+    md = (item.get("data") or [{}])[0]
+    blob = ((md.get("title") or "") + " " + (md.get("description") or "")).strip()
+    return not _NASA_BAD.search(blob)
+
+
 def _nasa_image(query, dest):
     """Fetch a real space photo from the NASA image library (free, no key, public domain)."""
     if not query:
@@ -460,6 +474,8 @@ def _nasa_image(query, dest):
     items = data.get("collection", {}).get("items", [])
     for size_pref in ("~large.jpg", "~medium.jpg", "~small.jpg"):
         for item in items:
+            if not _nasa_ok(item):
+                continue
             for link in item.get("links", []):
                 href = (link.get("href") or "").strip()
                 if href.lower().endswith(size_pref):
@@ -471,6 +487,8 @@ def _nasa_image(query, dest):
                         continue
     # last NASA chance: any .jpg href we can find
     for item in items:
+        if not _nasa_ok(item):
+            continue
         for link in item.get("links", []):
             href = (link.get("href") or "").strip()
             if href.lower().endswith(".jpg"):
