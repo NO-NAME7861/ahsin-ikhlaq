@@ -109,6 +109,9 @@ def merge_topics(remote, local):
 
 
 def merge_quality(remote, local):
+    base = dict(remote or {})
+    for k, v in (local or {}).items():
+        base.setdefault(k, v)  # keep best/lessons and any future keys
     out, seen = [], set()
     for h in list((remote or {}).get("history", [])) + list((local or {}).get("history", [])):
         key = h.get("id") or h.get("at")
@@ -116,7 +119,8 @@ def merge_quality(remote, local):
             continue
         seen.add(key)
         out.append(h)
-    return {"history": out}
+    base["history"] = out
+    return base
 
 
 MERGE = {
