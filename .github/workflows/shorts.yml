@@ -90,8 +90,10 @@ jobs:
           # reserve_longs=0 when the quota day is nearly over and all long
           # slots are done (or missed): the leftover units expire in minutes.
           LONG_DAILY_LIMIT: ${{ inputs.reserve_longs || '5' }}
-          # 4 shorts/day is the target (5 longs + 4 shorts = 9 uploads).
-          SHORTS_PER_DAY: "4"
+          # 5 shorts/day on the dedicated Shorts project (SHORTS_TOKEN_JSON,
+          # own 10,000 units) = 5 longs + 5 shorts daily. On the shared
+          # main-project fallback the reserve_longs logic still protects longs.
+          SHORTS_PER_DAY: "5"
           # One upload costs 1700 units (insert + thumbnail + playlist).
           YOUTUBE_UPLOAD_UNITS: "1700"
           UPLOAD: "1"
