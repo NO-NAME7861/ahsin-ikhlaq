@@ -1,15 +1,20 @@
 name: Daily Universe Shorts
 
-# Single dispatcher: scheduler.ps1 triggers 5 slots per quota day
-# (09:05-13:05 + 13:35 UTC catch-up). GitHub schedule crons were removed to
-# avoid duplicate runs; generate_short.py stops at 5/day.
+# Two dispatchers, both safe: (1) this GitHub schedule fires 5 runs/day even
+# when the PC is off; (2) scheduler.ps1 fires the same slots as a catch-up
+# backup. generate_short.py stops at SHORTS_PER_DAY=5, so overlapping runs
+# can never double-post. Shorts use SHORTS_TOKEN_JSON (dedicated project with
+# its own 10,000 units - no competition with longs).
 on:
+  schedule:
+    # 5 shorts per quota day: 09:05, 11:05, 13:05, 19:05, 21:05 UTC.
+    - cron: "5 9,11,13,19,21 * * *"
   workflow_dispatch:
     inputs:
       privacy:
         description: "Upload privacy"
         required: true
-        default: "private"
+        default: "public"
         type: choice
         options: ["private", "public", "unlisted"]
       shorts_topic:

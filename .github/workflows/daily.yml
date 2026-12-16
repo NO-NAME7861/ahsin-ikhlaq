@@ -1,16 +1,22 @@
 name: Daily Universe Explorer Upload
 
-# Single dispatcher: scheduler.ps1 on the local Windows box triggers 5 runs
-# per day at 14:00-18:00 UTC (7-11 PM PKT). GitHub schedule crons were removed
-# to avoid duplicate runs. Shorts use SHORTS_TOKEN_JSON (second project), so
-# all 6 main-project uploads stay available for longs.
+# Two dispatchers, both safe: (1) this GitHub schedule fires 5 runs/day even
+# when the PC is off; (2) scheduler.ps1 on the local box fires the same slots
+# as a catch-up backup. daily_gate.py caps uploads at 5/day, so overlapping
+# runs can never double-post - they just serialize in the youtube-upload-queue
+# concurrency group. Shorts use SHORTS_TOKEN_JSON (second project), so all
+# main-project quota stays available for longs.
 on:
+  schedule:
+    # 5 longs per quota day: 08:05, 09:05, 10:05, 11:05, 12:05 UTC
+    # (1:05-5:05 PM PKT). Quota resets 08:00 UTC.
+    - cron: "5 8,9,10,11,12 * * *"
   workflow_dispatch:
     inputs:
       privacy:
         description: "Upload privacy"
         required: true
-        default: "private"
+        default: "public"
         type: choice
         options: ["private", "public", "unlisted"]
       episode_index:
