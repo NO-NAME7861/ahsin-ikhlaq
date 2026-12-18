@@ -74,6 +74,16 @@ def pick():
         "Return ONLY valid JSON with keys: topic (short catchy phrase, max 80 chars), moral (one sentence lesson). "
         "No markdown fences, no extra text."
     )
+    # Optional editorial theme for the day (repo variable TOPIC_BIAS, e.g. "biology").
+    # Keeps the normal trend-driven flow but constrains the suggestion to one field.
+    bias = os.environ.get("TOPIC_BIAS", "").strip()
+    if bias:
+        user_prompt += (
+            f"\n\nTODAY'S EDITORIAL THEME: {bias}. Pick ONE topic squarely inside this theme "
+            f"(for biology: the human body, DNA, evolution, diseases, immunity, sleep, cells, "
+            f"ecology, the brain as an organ). It must still be a factual science explainer "
+            f"that fits this channel - no fabrication."
+        )
     used = recent_topics()
     if used:
         user_prompt += (

@@ -116,6 +116,36 @@ ANGLES = [
     "as pure wonder", "as a reason to stay curious",
 ]
 
+# Optional editorial theme for the day (repo variable TOPIC_BIAS, e.g. "biology").
+# When set, only topics matching these keywords are eligible; already-used topics
+# today are skipped so the 5 daily Shorts never repeat.
+BIAS_KEYWORDS = {
+    "biology": ["dna", "cell", "cancer", "immune", "mitochondri", "muscle",
+                "gut", "sleep", "age", "memory", "brain"],
+}
+
+
+def pick_short_topic():
+    raw = os.environ.get("SHORTS_TOPIC", "").strip()
+    if raw:  # comma-separated list also allowed
+        choices = [t.strip() for t in raw.split(",") if t.strip()]
+        if choices:
+            return random.choice(choices)
+    bias = os.environ.get("TOPIC_BIAS", "").strip().lower()
+    kws = BIAS_KEYWORDS.get(bias)
+    if kws:
+        bio = [t for t in TOPICS if any(k in t.lower() for k in kws)]
+        if bio:
+            daily = load_daily_state()
+            used = set(daily.get("topics") or [])
+            fresh = [t for t in bio if t not in used]
+            topic = random.choice(fresh or bio)
+            daily["topics"] = sorted(used | {topic})
+            DAILY_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            DAILY_STATE_FILE.write_text(json.dumps(daily, indent=2), encoding="utf-8")
+            return topic
+    return random.choice(TOPICS)
+
 def log(*a):
     print(f"[{datetime.now():%H:%M:%S}]", *a, flush=True)
 
@@ -558,7 +588,7 @@ def main():
     else:
         ep_id = state["next_id"]
 
-    topic = os.environ.get("SHORTS_TOPIC", "").strip() or random.choice(TOPICS)
+    topic = pick_short_topic()
     angle = random.choice(ANGLES)
     log(f"short: {ep_id} | topic={topic} | angle={angle}")
 

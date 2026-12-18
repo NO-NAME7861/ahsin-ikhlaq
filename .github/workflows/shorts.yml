@@ -90,6 +90,7 @@ jobs:
           TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-NeerjaExpressiveNeural' }}
           PRIVACY_STATUS: ${{ inputs.privacy || vars.PRIVACY_STATUS || 'public' }}
           SHORTS_TOPIC: ${{ inputs.shorts_topic || '' }}
+          TOPIC_BIAS: ${{ vars.TOPIC_BIAS || '' }}
           NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'en' }}
           # Never spend upload slots that today's 5 longs still need. Set
           # reserve_longs=0 when the quota day is nearly over and all long
