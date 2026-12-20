@@ -1,5 +1,7 @@
 {
-  "date": "2026-12-19",
-  "count": 4,
-  "last": ""
+  "date": "2026-12-20",
+  "count": 1,
+  "topics": [
+    "What an algorithm actually does"
+  ]
 }
