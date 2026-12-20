@@ -114,6 +114,13 @@ TOPICS = [
     "How touchscreens work", "Cybersecurity and why passwords matter",
     "The history of programming", "Robots and automation",
     "How video games render worlds", "Satellites and global internet",
+    # AI / computing / IT - currently high-search-demand trending topics
+    "How AI video generators work", "What AI music generators really do",
+    "AI companions and chatbots explained", "How AI assistants actually answer you",
+    "AI safety and jailbreaks", "What answer engine optimization is",
+    "How AI agents work", "Why Wi-Fi 7 is a big leap",
+    "How recommendation algorithms choose what you watch",
+    "Open-source intelligence explained", "How Claude and ChatGPT really work",
     # biology
     "How memory works in the brain", "Why cancer happens", "The gut-brain axis", "How DNA stores information",
     "Why we sleep", "How muscles grow", "The immune system explained", "How cells communicate",
@@ -136,15 +143,27 @@ ANGLES = [
 BIAS_KEYWORDS = {
     "biology": ["dna", "cell", "cancer", "immune", "mitochondri", "muscle",
                 "gut", "sleep", "age", "memory", "brain"],
-    "ai, computing and it": ["machine learning", "neural", "algorithm", "binary",
+    "ai, computing and it": ["ai", "machine learning", "neural", "algorithm", "binary",
                              "internet", "cloud", "encryption", "cyber", "software",
                              "hardware", "code", "coding", "programming", "database",
-                             "server", "wi-fi", "gps", "robot", "transistor", "cpu",
+                             "server", "wi-fi", "wifi", "gps", "robot", "transistor", "cpu",
                              "digital", "technology", "search engine", "touchscreen",
                              "password", "computer", "computing", "chatbot",
                              "artificial intelligence", "automation", "chip",
-                             "satellite", "processor"],
+                             "satellite", "processor", "gpt", "claude", "agent",
+                             "recommendation", "open-source", "intelligence"],
 }
+
+
+def _bias_match(topic, kws):
+    t = topic.lower()
+    for k in kws:
+        if k == "ai":  # whole word only, so "air"/"wait"/"chair" never match
+            if re.search(r"\bai\b", t):
+                return True
+        elif k in t:
+            return True
+    return False
 
 
 def pick_short_topic():
@@ -156,7 +175,7 @@ def pick_short_topic():
     bias = os.environ.get("TOPIC_BIAS", "").strip().lower()
     kws = BIAS_KEYWORDS.get(bias)
     if kws:
-        bio = [t for t in TOPICS if any(k in t.lower() for k in kws)]
+        bio = [t for t in TOPICS if _bias_match(t, kws)]
         if bio:
             daily = load_daily_state()
             used = set(daily.get("topics") or [])

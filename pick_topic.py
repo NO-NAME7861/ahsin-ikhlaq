@@ -81,10 +81,14 @@ def pick():
     if bias:
         user_prompt += (
             f"\n\nTODAY'S EDITORIAL THEME: {bias}. Pick ONE topic squarely inside this theme "
-            f"(examples: biology -> human body, DNA, evolution, immunity, sleep; "
-            f"AI/computing/IT -> algorithms, machine learning, the internet, hardware, "
-            f"software, cybersecurity, the history of computing). It must still be a "
-            f"factual explainer that fits this channel - no fabrication."
+            f"that has HIGH viewer demand RIGHT NOW (examples of hot high-search topics: "
+            f"AI video generators, AI music generators, AI companions/chatbots, AI assistants "
+            f"like Claude and ChatGPT, AI safety and jailbreaks, answer engine optimization, "
+            f"AI agents and fast GPT tools, WiFi 7, open-source intelligence, how recommendation "
+            f"algorithms work; also: algorithms, machine learning, the internet, hardware, "
+            f"software, cybersecurity, the history of computing). Prefer a topic people are "
+            f"actively searching for over an obscure one. It must still be a factual explainer "
+            f"that fits this channel - no fabrication."
         )
     used = recent_topics()
     if used:
