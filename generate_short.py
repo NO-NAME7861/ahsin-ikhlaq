@@ -151,7 +151,8 @@ BIAS_KEYWORDS = {
                              "password", "computer", "computing", "chatbot",
                              "artificial intelligence", "automation", "chip",
                              "satellite", "processor", "gpt", "claude", "agent",
-                             "recommendation", "open-source", "intelligence"],
+                             "recommendation", "open-source", "intelligence",
+                             "answer engine", "seo"],
 }
 
 
