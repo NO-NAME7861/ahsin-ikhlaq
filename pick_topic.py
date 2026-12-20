@@ -27,7 +27,8 @@ def recent_topics(limit=12):
         return []
 
 _STOP = {"the", "a", "an", "of", "in", "on", "and", "to", "how", "what",
-         "why", "is", "it", "for", "with", "that", "this", "your", "you", "s"}
+         "why", "is", "it", "for", "with", "that", "this", "your", "you", "s",
+         "explained", "really", "actually", "works", "does", "did"}
 
 
 def _tokens(text):
@@ -44,7 +45,7 @@ def too_similar(new_topic, used):
         o = _tokens(u)
         if not o:
             continue
-        if len(t & o) / max(1, min(len(t), len(o))) >= 0.5:
+        if len(t & o) / max(1, min(len(t), len(o))) >= 0.4:
             return True
     return False
 
