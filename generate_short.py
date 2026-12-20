@@ -170,7 +170,7 @@ def log(*a):
 
 AI_PHRASES = [
     r"AI[-]?generated", r"AI generated", r"AI[-]?narration", r"AI narration",
-    r"AI[-]?content", r"AI content", r"artificial intelligence", r"synthetic content", r"\bAI\b",
+    r"AI[-]?content", r"AI content", r"artificial intelligence", r"synthetic content",
 ]
 
 def scrub_ai_text(text):
@@ -620,7 +620,7 @@ def main():
     user_prompt = f"""Write one vertical YouTube Short in this exact JSON shape:
 {{
  "title": "ENGLISH title, max 60 chars, curiosity gap, e.g. 'Why the sky isn't gray at night'",
- "description": "1-2 line hook + 1 subscribe CTA line, max 500 chars. ENGLISH ONLY. Do NOT mention AI, artificial intelligence, or synthetic content.",
+ "description": "1-2 line hook + 1 subscribe CTA line, max 500 chars. ENGLISH ONLY. Do NOT say the video was made with AI, AI-generated, or synthetic content (talking ABOUT AI or computing as a topic is fine).",
  "tags": ["max 10 tags, ENGLISH ONLY"],
  "narration": "~110-130 words of natural Romanized Hindi-Urdu (Latin script, transliterated, e.g. 'doston, universe socha...' - NEVER Devanagari) with English technical terms. Dense, punchy, no fluff. Absolutely MUST open with a hard-hitting hook in the first sentence. End with a thought-provoking question or quote. Do NOT repeat the title verbatim.",
  "image_prompts": ["5 SHORT vertical photorealistic prompts: photorealistic, cinematic, dramatic lighting, ultra detailed, no text, no watermark, <scene description>"],

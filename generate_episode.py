@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Ahsin Akhlaq — Universe & Philosophy Automation
@@ -104,7 +104,7 @@ def _seconds_until_upload_reset():
 
 AI_PHRASES = [
     r"AI[-]?generated", r"AI generated", r"AI[-]?narration", r"AI narration",
-    r"AI[-]?content", r"AI content", r"artificial intelligence", r"synthetic content", r"\bAI\b",
+    r"AI[-]?content", r"AI content", r"artificial intelligence", r"synthetic content",
 ]
 
 def scrub_ai_text(text):
@@ -272,7 +272,7 @@ def call_llm(row):
     user_prompt = f"""Write one complete deep-dive episode in this exact JSON shape:
 {{
  "title": "YouTube title, max 70 chars, expert curiosity-gap ENGLISH ONLY, e.g. 'What Happens Inside a Black Hole? The Information Paradox Explained'",
- "description": "2-3 sentence hook + 1 line central insight + line: 'Sources: NASA, ESA, peer-reviewed journals.' + subscribe CTA, max 1000 chars. ENGLISH ONLY. Do NOT mention AI, artificial intelligence, AI-generated visuals, AI narration, or synthetic content.",
+ "description": "2-3 sentence hook + 1 line central insight + line: 'Sources: NASA, ESA, peer-reviewed journals.' + subscribe CTA, max 1000 chars. ENGLISH ONLY. Do NOT say the video was made with AI, AI-generated visuals, AI narration, or synthetic content (talking ABOUT AI, computing or technology as a topic is fine).",
  "tags": ["max 15 tags, ENGLISH ONLY"],
  "moral": "one sentence â€” the episode's central philosophical insight",
  "narration": "EXACTLY {WORDS_TARGET} words (plus-minus 5%) - hard cap {WORDS_TARGET + 150} words; never exceed the cap. continuous narration in {LANG_STYLE}. {SCRIPT_RULE} Simple words, short sentences, direct address: you-voice, rhetorical questions, breath-catching pauses. Split into 6-10 scenes (separated by paragraph breaks) so viewers never feel a dull moment. Each scene: a precise scientific fact/mechanism -> its deeper meaning -> a philosophical question it raises. Include REAL numbers, names, dates. MUST end with the central philosophical insight. Speak like a brilliant, warm storyteller who reads research papers for a living.",
@@ -371,7 +371,7 @@ def call_llm_long(row, sys_prompt, _unused):
     meta_prompt = f"""Write ONLY the metadata for one long-form ({TARGET_MINUTES}-minute) deep-dive episode. Reply with valid JSON:
 {{
  "title": "YouTube title, max 70 chars, expert curiosity-gap ENGLISH ONLY",
- "description": "2-3 sentence hook + 1 line central insight + line: 'Sources: NASA, ESA, peer-reviewed journals.' + subscribe CTA, max 1000 chars. ENGLISH ONLY. Do NOT mention AI, artificial intelligence, AI-generated visuals, AI narration, or synthetic content.",
+ "description": "2-3 sentence hook + 1 line central insight + line: 'Sources: NASA, ESA, peer-reviewed journals.' + subscribe CTA, max 1000 chars. ENGLISH ONLY. Do NOT say the video was made with AI, AI-generated visuals, AI narration, or synthetic content (talking ABOUT AI, computing or technology as a topic is fine).",
  "tags": ["max 15 tags, ENGLISH ONLY"],
  "moral": "one sentence â€” the episode's central philosophical insight",
  "image_prompts": ["{N_IMAGES} SHORT prompts, each: photorealistic, cinematic, dramatic lighting, ultra detailed, no text, no watermark, <scene description>. Space imagery throughout."],
@@ -934,7 +934,7 @@ Hard rules:
 - keep the same topic and the same central insight
 - title max 70 characters, English only
 - thumbnail_hook is 2-4 words, ALL CAPS
-- never mention AI, artificial intelligence, AI-generated or synthetic content
+- never say the video was AI-generated or uses AI narration/synthetic content (topic mentions of AI are fine)
 
 Current episode JSON:
 {json.dumps(current, ensure_ascii=False)}
