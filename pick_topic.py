@@ -9,7 +9,7 @@ Used by the self-dev workflow so every episode is trend-driven instead of CSV-or
 Resilience: OPENROUTER_MODEL may be a comma-separated list. Every model is tried
 before giving up, so one rate-limited (429) model does not kill the run.
 """
-import os, sys, json, time, urllib.request
+import os, re, sys, json, time, urllib.request
 from pathlib import Path
 
 from llm_fallback import call_gemini, call_pollinations, gemini_available
@@ -25,6 +25,29 @@ def recent_topics(limit=12):
         return [str(x.get("topic") or "").strip() for x in items[-limit:] if x.get("topic")]
     except Exception:
         return []
+
+_STOP = {"the", "a", "an", "of", "in", "on", "and", "to", "how", "what",
+         "why", "is", "it", "for", "with", "that", "this", "your", "you", "s"}
+
+
+def _tokens(text):
+    return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in _STOP}
+
+
+def too_similar(new_topic, used):
+    """True when >= half of the shorter topic's content words appear in a recent
+    topic - catches close paraphrases the LLM sometimes still returns."""
+    t = _tokens(new_topic)
+    if not t:
+        return False
+    for u in used:
+        o = _tokens(u)
+        if not o:
+            continue
+        if len(t & o) / max(1, min(len(t), len(o))) >= 0.5:
+            return True
+    return False
+
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 DEFAULT_MODELS = (
@@ -64,7 +87,7 @@ def call_llm(model, sys_prompt, user_prompt):
         raise RuntimeError("no JSON in trend reply: " + content[:800])
     return json.loads(content[start:end + 1])
 
-def pick():
+def pick(used=None):
     sys_prompt = (
         f"You are a trend researcher and scriptwriter for the '{NICHET}' niche. "
         "Look at the CURRENT trending topics, viral space news, cosmic discoveries, viral psychology "
@@ -90,7 +113,8 @@ def pick():
             f"actively searching for over an obscure one. It must still be a factual explainer "
             f"that fits this channel - no fabrication."
         )
-    used = recent_topics()
+    if used is None:
+        used = recent_topics()
     if used:
         user_prompt += (
             "\n\nThe channel already published these recent topics. DO NOT repeat them, "
@@ -140,16 +164,24 @@ def pick():
 if __name__ == "__main__":
     if not OPENROUTER_API_KEY and not gemini_available():
         print("OpenRouter key missing - trying Gemini/Pollinations fallback", file=sys.stderr, flush=True)
-    # 2 rounds: a fresh model rotation after a short pause usually clears a 429 burst.
-    for attempt in range(2):
+    # Up to 4 rounds: reject close paraphrases of recent topics, and a fresh
+    # model rotation after a short pause usually clears a 429 burst.
+    rejected = []
+    for attempt in range(4):
         try:
-            topic, moral = pick()
+            known = recent_topics() + rejected
+            topic, moral = pick(known)
+            if too_similar(topic, known):
+                rejected.append(topic)
+                print(f"topic too close to a recent upload, re-picking: {topic}",
+                      file=sys.stderr, flush=True)
+                continue
             print(json.dumps({"topic": topic, "moral": moral}))
             sys.exit(0)
         except SystemExit:
             raise
         except Exception as e:
             print(f"trend pick failed (round {attempt + 1}): {e}", file=sys.stderr, flush=True)
-            if attempt < 1:
+            if attempt < 3:
                 time.sleep(30)
     sys.exit(1)
