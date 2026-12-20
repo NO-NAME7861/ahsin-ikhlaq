@@ -36,6 +36,9 @@ FALLBACK_MODELS    = [m for m in [
     "nvidia/nemotron-3.5-lightning:free",
     "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
+    "z-ai/glm-5.3:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "prime-intellect/intellect-4:free",
 ] ]
 VOICE              = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")   # Indian expressive female voice (English/Hinglish/Roman Urdu)
 NARRATION_LANG     = os.environ.get("NARRATION_LANG", "hi").strip().lower()
@@ -184,7 +187,7 @@ def _call_llm_once(model, row, sys_prompt, user_prompt, max_tokens=7500, expect_
     start, end = content.find("{"), content.rfind("}")
     if start == -1 or end == -1:
         raise RuntimeError("no JSON in reply: " + content[:1500])
-    return json.loads(content[start:end + 1])
+    return json.loads(content[start:end + 1], strict=False)
 
 def _has_non_latin_script(text):
     for ch in text:

@@ -32,7 +32,8 @@ DEFAULT_MODELS = (
     "google/gemma-4-31b-it:free,"
     "google/gemma-4-26b-a4b-it:free,"
     "nvidia/nemotron-3.5-lightning:free,"
-    "baidu/ernie-5.5-flash-preview:free"
+    "z-ai/glm-5.3:free,"
+    "openrouter/free"
 )
 MODELS = [m.strip() for m in os.environ.get("OPENROUTER_MODEL", DEFAULT_MODELS).split(",") if m.strip()]
 NICHET = os.environ.get("NICHET", "Cosmic universe / mind / brain exploration").strip()

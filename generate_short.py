@@ -33,6 +33,9 @@ FALLBACK_MODELS    = [m for m in [
     "nvidia/nemotron-3.5-lightning:free",
     "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
+    "z-ai/glm-5.3:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "prime-intellect/intellect-4:free",
 ] ]
 VOICE              = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")  # Indian expressive female (Hinglish/Roman Urdu)
 NARRATION_LANG     = os.environ.get("NARRATION_LANG", "hi").strip().lower()
@@ -266,7 +269,7 @@ def extract_json(text):
     s, e = text.find("{"), text.rfind("}")
     if s == -1 or e == -1:
         raise RuntimeError("no JSON in reply: " + text[:1200])
-    return json.loads(text[s:e+1])
+    return json.loads(text[s:e+1], strict=False)
 
 def _http_get(url, timeout=90, min_bytes=15_000):
     req = urllib.request.Request(url, headers={"User-Agent": "UniverseExplorerBot/1.0"})
