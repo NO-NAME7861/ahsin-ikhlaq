@@ -100,6 +100,17 @@ TOPICS = [
     # history
     "The Library of Alexandria myth", "The Antikythera mechanism", "The Indus Valley civilisation",
     "How Rome fell", "The Silk Road explained", "The invention of writing", "The printing press revolution",
+    # AI / computing / IT
+    "What machine learning really is", "How neural networks learn",
+    "What an algorithm actually does", "Why computers speak binary",
+    "How the internet actually works", "What the cloud really is",
+    "How search engines find answers", "What encryption protects",
+    "The invention of the transistor", "What a CPU does all day",
+    "Quantum computers explained", "Why Wi-Fi works",
+    "How GPS finds your location", "What a database really is",
+    "How touchscreens work", "Cybersecurity and why passwords matter",
+    "The history of programming", "Robots and automation",
+    "How video games render worlds", "Satellites and global internet",
     # biology
     "How memory works in the brain", "Why cancer happens", "The gut-brain axis", "How DNA stores information",
     "Why we sleep", "How muscles grow", "The immune system explained", "How cells communicate",
@@ -122,6 +133,14 @@ ANGLES = [
 BIAS_KEYWORDS = {
     "biology": ["dna", "cell", "cancer", "immune", "mitochondri", "muscle",
                 "gut", "sleep", "age", "memory", "brain"],
+    "ai, computing and it": ["machine learning", "neural", "algorithm", "binary",
+                             "internet", "cloud", "encryption", "cyber", "software",
+                             "hardware", "code", "coding", "programming", "database",
+                             "server", "wi-fi", "gps", "robot", "transistor", "cpu",
+                             "digital", "technology", "search engine", "touchscreen",
+                             "password", "computer", "computing", "chatbot",
+                             "artificial intelligence", "automation", "chip",
+                             "satellite", "processor"],
 }
 
 
