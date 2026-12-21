@@ -37,7 +37,7 @@ FALLBACK_MODELS    = [m for m in [
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "prime-intellect/intellect-4:free",
 ] ]
-VOICE              = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")  # Indian expressive female (Hinglish/Roman Urdu)
+VOICE              = os.environ.get("TTS_VOICE", "en-IN-PrabhatNeural")  # Indian expressive MALE (Hinglish/Roman Urdu)
 NARRATION_LANG     = os.environ.get("NARRATION_LANG", "hi").strip().lower()
 ENGLISH_MODE       = NARRATION_LANG.startswith("en")
 PURE_URDU_MODE     = NARRATION_LANG == "ur"   # pure Roman Urdu, Latin script, simple words, no English technical terms

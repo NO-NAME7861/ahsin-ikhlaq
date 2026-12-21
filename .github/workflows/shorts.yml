@@ -25,7 +25,7 @@ on:
       narration_lang:
         description: "Narration language: hi = Romanized Hindi-Urdu, en = English, ur = pure Roman Urdu"
         required: false
-        default: "en"
+        default: "hi"
         type: choice
         options: ["hi", "en", "ur"]
       reserve_longs:
@@ -87,11 +87,11 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free' }}
-          TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-NeerjaExpressiveNeural' }}
+          TTS_VOICE: ${{ vars.TTS_VOICE || 'en-IN-PrabhatNeural' }}
           PRIVACY_STATUS: ${{ inputs.privacy || vars.PRIVACY_STATUS || 'public' }}
           SHORTS_TOPIC: ${{ inputs.shorts_topic || '' }}
           TOPIC_BIAS: ${{ vars.TOPIC_BIAS || '' }}
-          NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'en' }}
+          NARRATION_LANG: ${{ inputs.narration_lang || vars.NARRATION_LANG || 'hi' }}
           # Never spend upload slots that today's 5 longs still need. Set
           # reserve_longs=0 when the quota day is nearly over and all long
           # slots are done (or missed): the leftover units expire in minutes.
