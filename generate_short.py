@@ -54,7 +54,8 @@ SHORT_STYLE = (
     "pure ROMAN URDU, Latin script only, simple words a 12-year-old understands, short sentences, "
     "natural spoken Urdu, warm second person address, NO English words or English technical terms"
     if PURE_URDU_MODE else
-    "natural, warm ROMANIZED Hindi-Urdu (Latin script, transliterated) with English technical terms"
+    "natural, warm ROMANIZED Hindi-Urdu (Latin script, transliterated) with English technical terms. "
+    "NEVER use the words 'namaste' or 'namaskar' anywhere - no greetings at all, start with the hook"
 )
 
 W, H, FPS = 1080, 1920, 30
@@ -103,6 +104,14 @@ TOPICS = [
     # history
     "The Library of Alexandria myth", "The Antikythera mechanism", "The Indus Valley civilisation",
     "How Rome fell", "The Silk Road explained", "The invention of writing", "The printing press revolution",
+    # chemistry
+    "How cooking is chemistry", "What acids and bases really do",
+    "Why rust eats iron", "The periodic table's hidden patterns",
+    "How soaps remove grease", "What makes diamonds hard",
+    "Why glass is not a liquid", "The chemistry of fire",
+    "How batteries store energy", "Why honey never spoils",
+    "Why we can't live without salt", "The chemistry of taste and smell",
+    "What a catalyst actually does", "How plastics never leave",
     # AI / computing / IT
     "What machine learning really is", "How neural networks learn",
     "What an algorithm actually does", "Why computers speak binary",
@@ -143,6 +152,11 @@ ANGLES = [
 BIAS_KEYWORDS = {
     "biology": ["dna", "cell", "cancer", "immune", "mitochondri", "muscle",
                 "gut", "sleep", "age", "memory", "brain"],
+    "chemistry": ["chem", "molecule", "atom", "element", "periodic", "reaction",
+                  "compound", "acid", "polymer", "catalyst", "electron", "bond",
+                  "crystal", "rust", "oxid", "fuel", "battery", "glass",
+                  "diamond", "soap", "enzyme", "fire", "flame", "salt",
+                  "solution", "plastic", "honey", "taste"],
     "ai, computing and it": ["ai", "machine learning", "neural", "algorithm", "binary",
                              "internet", "cloud", "encryption", "cyber", "software",
                              "hardware", "code", "coding", "programming", "database",
@@ -194,6 +208,7 @@ def log(*a):
 AI_PHRASES = [
     r"AI[-]?generated", r"AI generated", r"AI[-]?narration", r"AI narration",
     r"AI[-]?content", r"AI content", r"artificial intelligence", r"synthetic content",
+    r"namaste", r"namaskar",  # user rule: these words never appear in any video
 ]
 
 def scrub_ai_text(text):
@@ -204,6 +219,15 @@ def scrub_ai_text(text):
         out = re.sub(pattern, "", out, flags=re.IGNORECASE)
     out = re.sub(r"\s{2,}", " ", out).strip(" -—:,.;")
     return out or text
+
+def strip_namaste(text):
+    """User rule: the words 'namaste'/'namaskar' must never be spoken in a video."""
+    if not text:
+        return text
+    fixed = re.sub(r"(?i)\bnamaste\b[!\.,\s]*", " ", text)
+    fixed = re.sub(r"(?i)\bnamaskar\b[!\.,\s]*", " ", fixed)
+    fixed = re.sub(r"[ \t]{2,}", " ", fixed).strip(" ,.!-–—")
+    return fixed or "Doston"
 
 def load_state():
     if STATE_FILE.exists():
@@ -645,7 +669,7 @@ def main():
  "title": "ENGLISH title, max 60 chars, curiosity gap, e.g. 'Why the sky isn't gray at night'",
  "description": "1-2 line hook + 1 subscribe CTA line, max 500 chars. ENGLISH ONLY. Do NOT say the video was made with AI, AI-generated, or synthetic content (talking ABOUT AI or computing as a topic is fine).",
  "tags": ["max 10 tags, ENGLISH ONLY"],
- "narration": "~110-130 words of natural Romanized Hindi-Urdu (Latin script, transliterated, e.g. 'doston, universe socha...' - NEVER Devanagari) with English technical terms. Dense, punchy, no fluff. Absolutely MUST open with a hard-hitting hook in the first sentence. End with a thought-provoking question or quote. Do NOT repeat the title verbatim.",
+ "narration": "~110-130 words of natural Romanized Hindi-Urdu (Latin script, transliterated, e.g. 'doston, universe socha...' - NEVER Devanagari) with English technical terms. NEVER use the words 'namaste' or 'namaskar' anywhere - no greetings, start with the hook. Dense, punchy, no fluff. Absolutely MUST open with a hard-hitting hook in the first sentence. End with a thought-provoking question or quote. Do NOT repeat the title verbatim.",
  "image_prompts": ["5 SHORT vertical photorealistic prompts: photorealistic, cinematic, dramatic lighting, ultra detailed, no text, no watermark, <scene description>"],
   "image_queries": ["5 SHORT NASA-image-library search phrases matching the prompts, each 2-4 words, e.g. 'voyager spacecraft', 'webb deep field'. Pure ASCII, no punctuation."],
  "thumbnail_prompt": "one dramatic vertical photorealistic thumbnail prompt, no text, no watermark",
@@ -707,7 +731,7 @@ Angle: {angle}"""
         ep["description"] = imgsrc.append_credits(ep.get("description", ""), credits)
         log(f"Wikimedia image credits added ({len(credits)} images)")
 
-    narration = ep["narration"]
+    narration = strip_namaste(ep["narration"])
     (WORK / "narration.txt").write_text(narration, encoding="utf-8")
 
     mp3, srt = WORK / "short.mp3", WORK / "short.srt"

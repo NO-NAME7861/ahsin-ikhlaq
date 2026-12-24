@@ -80,8 +80,10 @@ LANG_STYLE = (
     "natural spoken Urdu, warm second person address, NO English words or English technical terms"
     if PURE_URDU_MODE else
     "natural, warm ROMANIZED Hindi-Urdu (Latin script, written exactly the way people text in "
-    "India/Pakistan, e.g. 'Namaste doston, aaj sochenge...') with English technical terms "
-    "embedded naturally (e.g., 'black hole', 'entropy', 'dark matter')"
+    "India/Pakistan, e.g. 'Doston, aaj sochenge...') with English technical terms "
+    "embedded naturally (e.g., 'black hole', 'entropy', 'dark matter'). "
+    "NEVER use the words 'namaste' or 'namaskar' anywhere - no greetings at all, "
+    "start directly with the hook"
 )
 SCRIPT_RULE = ("English only, Latin script." if ENGLISH_MODE
                else (f"PURE ROMAN URDU: Latin script, Urdu words only - no English technical terms."
@@ -108,7 +110,17 @@ def _seconds_until_upload_reset():
 AI_PHRASES = [
     r"AI[-]?generated", r"AI generated", r"AI[-]?narration", r"AI narration",
     r"AI[-]?content", r"AI content", r"artificial intelligence", r"synthetic content",
+    r"namaste", r"namaskar",  # user rule: these words never appear in any video
 ]
+
+def strip_namaste(text):
+    """User rule: the words 'namaste'/'namaskar' must never be spoken in a video."""
+    if not text:
+        return text
+    fixed = re.sub(r"(?i)\bnamaste\b[!\.,\s]*", " ", text)
+    fixed = re.sub(r"(?i)\bnamaskar\b[!\.,\s]*", " ", fixed)
+    fixed = re.sub(r"[ \t]{2,}", " ", fixed).strip(" ,.!-–—")
+    return fixed or "Doston"
 
 def scrub_ai_text(text):
     if not text:
@@ -1012,7 +1024,7 @@ def main():
 
     (WORK / "episode.json").write_text(json.dumps(ep, indent=2, ensure_ascii=False))
 
-    narration = ep["narration"]
+    narration = strip_namaste(ep["narration"])
     (WORK / "narration.txt").write_text(narration, encoding="utf-8")
     log(f"narration words: {len(narration.split())}")
 
