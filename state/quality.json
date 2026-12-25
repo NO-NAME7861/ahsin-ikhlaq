@@ -164,6 +164,27 @@
       "words": 1504,
       "at": "2026-12-08T11:05:10Z",
       "title": "Why Light Speed Is the Universe's Hard Limit"
+    },
+    {
+      "id": "033",
+      "score": 60,
+      "breakdown": {
+        "hook": 10,
+        "facts": 12,
+        "structure": 9,
+        "length": 0,
+        "repetition": 6,
+        "clarity": 10,
+        "ending": 3,
+        "packaging": 10
+      },
+      "issues": [
+        "1 scenes - aim for 6-12 paragraphs.",
+        "Length is 271 words vs target 1200 - off by 77%."
+      ],
+      "words": 271,
+      "at": "2026-12-25T09:33:31Z",
+      "title": "Spooky Action at a Distance: How Entanglement Redefines Reality"
     }
   ],
   "best": 80,
