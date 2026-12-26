@@ -185,6 +185,27 @@
       "words": 271,
       "at": "2026-12-25T09:33:31Z",
       "title": "Spooky Action at a Distance: How Entanglement Redefines Reality"
+    },
+    {
+      "id": "034",
+      "score": 67,
+      "breakdown": {
+        "hook": 12,
+        "facts": 20,
+        "structure": 9,
+        "length": 0,
+        "repetition": 6,
+        "clarity": 10,
+        "ending": 0,
+        "packaging": 10
+      },
+      "issues": [
+        "1 scenes - aim for 6-12 paragraphs.",
+        "Length is 428 words vs target 1200 - off by 64%."
+      ],
+      "words": 428,
+      "at": "2026-12-26T08:20:59Z",
+      "title": "Why Everything Has Mass: The Higgs Field Secret"
     }
   ],
   "best": 80,
