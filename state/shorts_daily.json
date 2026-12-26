@@ -1,5 +1,7 @@
 {
-  "date": "2026-12-25",
-  "count": 5,
-  "last": ""
+  "date": "2026-12-26",
+  "count": 1,
+  "topics": [
+    "AI safety and jailbreaks"
+  ]
 }
