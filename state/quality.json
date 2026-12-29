@@ -228,6 +228,27 @@
       "words": 290,
       "at": "2026-12-28T08:57:27Z",
       "title": "How Alexandria Lost 500,000 Scrolls: The Silent Death of Knowledge"
+    },
+    {
+      "id": "036",
+      "score": 63,
+      "breakdown": {
+        "hook": 10,
+        "facts": 12,
+        "structure": 6,
+        "length": 9,
+        "repetition": 6,
+        "clarity": 10,
+        "ending": 0,
+        "packaging": 10
+      },
+      "issues": [
+        "Average sentence is 15 words - cut to under 15.",
+        "5 sentences are over 30 words - split them."
+      ],
+      "words": 1261,
+      "at": "2026-12-29T04:41:23Z",
+      "title": "Antikythera Mechanism: The Ancient Computer"
     }
   ],
   "best": 80,
