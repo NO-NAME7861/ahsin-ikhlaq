@@ -1,5 +1,7 @@
 {
-  "date": "2026-12-28",
-  "count": 5,
-  "last": ""
+  "date": "2026-12-29",
+  "count": 1,
+  "topics": [
+    "How GPS finds your location"
+  ]
 }
