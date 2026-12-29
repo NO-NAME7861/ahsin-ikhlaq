@@ -249,6 +249,27 @@
       "words": 1261,
       "at": "2026-12-29T04:41:23Z",
       "title": "Antikythera Mechanism: The Ancient Computer"
+    },
+    {
+      "id": "037",
+      "score": 57,
+      "breakdown": {
+        "hook": 5,
+        "facts": 11,
+        "structure": 15,
+        "length": 0,
+        "repetition": 6,
+        "clarity": 10,
+        "ending": 0,
+        "packaging": 10
+      },
+      "issues": [
+        "Too few checkable facts - add real years, numbers, mission/person names.",
+        "Length is 932 words vs target 1200 - off by 22%."
+      ],
+      "words": 932,
+      "at": "2026-12-29T09:23:53Z",
+      "title": "How the Indus Valley Civilization Vanished: The Writing Mystery"
     }
   ],
   "best": 80,
