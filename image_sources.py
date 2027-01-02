@@ -44,13 +44,14 @@ _BAD_WORDS = re.compile(
 # a Community Guidelines strike + 1-week upload freeze. Never again: if the
 # file title, description or categories mentions any of these, skip the file.
 _UNSAFE = re.compile(
-    r"\b(nude|nudity|naked|erotic\w*|porn\w*|sex|sexual\w*|sexy|sensual\w*|"
-    r"lingerie|bikini|swimsuit|topless|bottomless|underwear|panties|"
-    r"fetish\w*|pin[- ]?up|playboy|glamour|boudoir|burlesque|"
-    r"strip(?:per|ping|tease)?|breasts?|nipples?|buttocks|genitals?|"
-    r"penis|vagina|vulva|orgasm\w*|nsfw|r-?rated|x-?rated|"
-    r"adult\s+(?:model|film|video|actress|star|content)|"
-    r"geekography|nude portrayals|boudoir|sensuality|provocative)\b",
+    r"\b(?:nude|nudes|nudity|nudist\w*|naked|erotic\w*|porn\w*|sex|sexual\w*|"
+    r"sexy|sensual\w*|sensuality|provocative|lingerie|bikini\w*|swimwear|"
+    r"swimsuit\w*|topless|bottomless|underwear|panties|fetish\w*|bdsm|"
+    r"bondage|pin[- ]?ups?|playboy|glamour|boudoir|burlesque|escort\w*|"
+    r"prostitut\w*|cheesecake|strip(?:per|ping|tease)s?|breasts?|nipples?|"
+    r"buttocks|genitals?|penis|vagina|vulva|orgasm\w*|nsfw|r-?rated|"
+    r"x-?rated|adult\s+(?:model|film|video|actress|star|content)|"
+    r"geekography|nude portrayals)\b",
     re.I,
 )
 
