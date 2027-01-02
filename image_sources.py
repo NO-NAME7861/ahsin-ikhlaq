@@ -39,6 +39,21 @@ _BAD_WORDS = re.compile(
     re.I,
 )
 
+# Hard block: anything sexual or nude. A Dec 2026 episode pulled a Wikimedia
+# Commons art photo (nude "Geekography" Ethereum portrait) and got the channel
+# a Community Guidelines strike + 1-week upload freeze. Never again: if the
+# file title, description or categories mentions any of these, skip the file.
+_UNSAFE = re.compile(
+    r"\b(nude|nudity|naked|erotic\w*|porn\w*|sex|sexual\w*|sexy|sensual\w*|"
+    r"lingerie|bikini|swimsuit|topless|bottomless|underwear|panties|"
+    r"fetish\w*|pin[- ]?up|playboy|glamour|boudoir|burlesque|"
+    r"strip(?:per|ping|tease)?|breasts?|nipples?|buttocks|genitals?|"
+    r"penis|vagina|vulva|orgasm\w*|nsfw|r-?rated|x-?rated|"
+    r"adult\s+(?:model|film|video|actress|star|content)|"
+    r"geekography|nude portrayals|boudoir|sensuality|provocative)\b",
+    re.I,
+)
+
 
 def _clean_html(value: str) -> str:
     text = re.sub(r"<[^>]+>", " ", value or "")
@@ -124,13 +139,18 @@ def wiki_image(query: str, dest, width: int = 1600):
         if not title or not url:
             continue
         low = title.lower()
+        meta = info.get("extmetadata") or {}
+        desc = _clean_html((meta.get("ImageDescription") or {}).get("value", ""))
+        cats = _clean_html((meta.get("Categories") or {}).get("value", ""))
+        if _UNSAFE.search(" ".join((title, desc, cats))):
+            continue
         score = 3 * sum(1 for wd in words if wd in low)
         score += 2 if mime == "image/jpeg" else 0
         score += 1 if w >= 1200 else 0
         score += 1 if 1.15 <= w / max(1, h) <= 2.1 else 0
         if _BAD_WORDS.search(low):
             score -= 3
-        ranked.append((score, url, title, info.get("extmetadata") or {}))
+        ranked.append((score, url, title, meta))
 
     ranked.sort(key=lambda item: -item[0])
     dest = Path(dest)
